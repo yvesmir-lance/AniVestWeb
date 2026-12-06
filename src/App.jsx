@@ -1,0 +1,202 @@
+import { useState } from "react";
+import {
+  Building2,
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  PackageCheck,
+  RefreshCw,
+  ShieldCheck,
+  Sprout,
+  Truck,
+} from "lucide-react";
+import { AniVestProvider, useAniVest } from "./context/AniVestContext";
+import { AuthScreen } from "./pages/AuthScreen";
+import { NewRequestModal } from "./components/NewRequestModal";
+import { BuyerOverview } from "./pages/buyer/BuyerOverview";
+import { BuyerRequests } from "./pages/buyer/BuyerRequests";
+import { BuyerDirectory } from "./pages/buyer/BuyerDirectory";
+import { BuyerOrders } from "./pages/buyer/BuyerOrders";
+import { AdminOverview } from "./pages/admin/AdminOverview";
+import { AdminCooperatives } from "./pages/admin/AdminCooperatives";
+import { AdminOrders } from "./pages/admin/AdminOrders";
+import { AdminBuyers } from "./pages/admin/AdminBuyers";
+
+function LoadingScreen() {
+  return (
+    <div className="loading-shell">
+      <div className="loading-card">
+        <div className="brand-lockup" style={{ color: "var(--forest-950)" }}>
+          <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="16" fill="#d8f5b0" />
+            <path d="M18 44c0-14 11-25 27-25 0 16-11 27-27 27Z" fill="#123823" />
+            <path d="M22 43c5-8 11-14 20-19" stroke="#d8f5b0" strokeWidth="3" strokeLinecap="round" />
+            <circle cx="45" cy="19" r="3" fill="#123823" />
+          </svg>
+          <span>AniVest</span>
+        </div>
+        <p className="row-meta" style={{ marginTop: "0.75rem" }}>Loading your workspace...</p>
+      </div>
+    </div>
+  );
+}
+
+function AniVestWorkspace() {
+  const { user, booting, logout, refreshAll, loadingData, error, clearError, requests, orders, cooperatives, adminUsers } = useAniVest();
+  const [buyerTab, setBuyerTab] = useState("overview");
+  const [adminTab, setAdminTab] = useState("overview");
+  const [requestModal, setRequestModal] = useState({ open: false, produceId: null });
+
+  if (booting) return <LoadingScreen />;
+  if (!user) return <AuthScreen />;
+
+  const isAdmin = user.role === "admin";
+  const activeTab = isAdmin ? adminTab : buyerTab;
+  const setActiveTab = isAdmin ? setAdminTab : setBuyerTab;
+
+  const buyerNav = [
+    { id: "overview", label: "Overview", icon: LayoutDashboard },
+    { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
+    { id: "directory", label: "Co-op Directory", icon: Sprout, count: cooperatives.length },
+    { id: "orders", label: "Orders & Receipts", icon: PackageCheck, count: orders.length },
+  ];
+
+  const adminPendingQueue =
+    cooperatives.filter((c) => c.status === "Pending Review").length +
+    adminUsers.filter((u) => u.status === "Pending Verification").length;
+
+  const adminNav = [
+    { id: "overview", label: "Command Overview", icon: LayoutDashboard, count: adminPendingQueue || null },
+    { id: "coops", label: "Cooperatives", icon: ShieldCheck, count: cooperatives.length },
+    { id: "orders", label: "Orders & Delivery", icon: Truck, count: orders.length },
+    { id: "buyers", label: "Accounts & Audit", icon: Building2, count: adminUsers.length },
+  ];
+
+  const navItems = isAdmin ? adminNav : buyerNav;
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-left">
+          <div className="brand-lockup">
+            <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#d8f5b0" />
+              <path d="M18 44c0-14 11-25 27-25 0 16-11 27-27 27Z" fill="#123823" />
+              <path d="M22 43c5-8 11-14 20-19" stroke="#d8f5b0" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="45" cy="19" r="3" fill="#123823" />
+            </svg>
+            <span>AniVest</span>
+            <span className="brand-badge">{isAdmin ? "Admin" : "Buyer"}</span>
+          </div>
+        </div>
+
+        <div className="topbar-right">
+          <div className="user-chip" title={user.email}>
+            <span className="user-chip-name">{user.org_name}</span>
+            <span className={`user-chip-role ${isAdmin ? "is-admin" : ""}`}>{isAdmin ? "Administrator" : user.status}</span>
+          </div>
+          <button type="button" className="btn-ghost-sm" onClick={() => refreshAll()} title="Refresh data">
+            <RefreshCw size={14} className={loadingData ? "spin" : ""} />
+            Refresh
+          </button>
+          <button type="button" className="btn-ghost-sm" onClick={logout}>
+            <LogOut size={14} />
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      <div className="workspace-body">
+        <aside className="sidebar">
+          <div>
+            <p className="sidebar-kicker">{isAdmin ? "Admin Operations" : "Buyer Workspace"}</p>
+            <nav className="sidebar-nav" aria-label="Portal sections">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`nav-item ${activeTab === item.id ? "is-active" : ""}`}
+                    onClick={() => setActiveTab(item.id)}
+                  >
+                    <span className="nav-item-left">
+                      <Icon size={16} />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.count !== null && item.count !== undefined && (
+                      <span className="nav-count">{item.count}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="sidebar-footer">
+            <strong>{isAdmin ? "Platform controls" : "Direct sourcing"}</strong>
+            <p>
+              {isAdmin
+                ? "Approvals, delivery updates, and user verification are saved to the live database."
+                : "Your requests, quotes, and orders are tied to your account and visible to AniVest admins for fulfillment."}
+            </p>
+          </div>
+        </aside>
+
+        <main className="main-content">
+          {error && (
+            <div className="alert-error" role="alert" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem" }}>
+              <span>{error}</span>
+              <button type="button" className="alert-dismiss" onClick={clearError} aria-label="Dismiss">×</button>
+            </div>
+          )}
+
+          {!isAdmin && buyerTab === "overview" && (
+            <BuyerOverview
+              onNavigate={setBuyerTab}
+              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
+            />
+          )}
+          {!isAdmin && buyerTab === "requests" && (
+            <BuyerRequests
+              onNavigate={setBuyerTab}
+              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
+            />
+          )}
+          {!isAdmin && buyerTab === "directory" && (
+            <BuyerDirectory
+              onOpenNewRequestWithProduce={(produceId) => setRequestModal({ open: true, produceId })}
+            />
+          )}
+          {!isAdmin && buyerTab === "orders" && <BuyerOrders />}
+
+          {isAdmin && adminTab === "overview" && <AdminOverview onNavigate={setAdminTab} />}
+          {isAdmin && adminTab === "coops" && <AdminCooperatives />}
+          {isAdmin && adminTab === "orders" && <AdminOrders />}
+          {isAdmin && adminTab === "buyers" && <AdminBuyers />}
+        </main>
+      </div>
+
+      {!isAdmin && (
+        <NewRequestModal
+          key={`${requestModal.open}-${requestModal.produceId || "default"}`}
+          isOpen={requestModal.open}
+          initialProduceId={requestModal.produceId}
+          onClose={() => setRequestModal({ open: false, produceId: null })}
+          onCreated={() => {
+            setRequestModal({ open: false, produceId: null });
+            setBuyerTab("requests");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AniVestProvider>
+      <AniVestWorkspace />
+    </AniVestProvider>
+  );
+}

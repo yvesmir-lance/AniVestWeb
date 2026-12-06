@@ -1,0 +1,684 @@
+import express from "express";
+import {
+  ORDER_STAGES,
+  PRODUCE_CATALOG,
+  ensureDbInitialized,
+  getDbMode,
+  hashPassword,
+  query,
+  verifyPassword,
+} from "./db.js";
+import {
+  clearSessionCookie,
+  getSessionUser,
+  requireAdmin,
+  requireAuth,
+  sanitizeUser,
+  setSessionCookie,
+  signSessionToken,
+} from "./auth.js";
+
+const app = express();
+app.use(express.json({ limit: "1mb" }));
+
+async function logAudit(actor, action, role = "system") {
+  await query("INSERT INTO audit_logs (actor, action, role) VALUES ($1, $2, $3)", [
+    actor,
+    action,
+    role,
+  ]);
+}
+
+function formatCoop(row) {
+  return {
+    id: row.id,
+    name: row.name,
+    barangay: row.barangay,
+    accreditationNo: row.accreditation_no,
+    status: row.status,
+    memberCount: row.member_count,
+    deliveryDays: row.delivery_days || [],
+    deliveryWindow: row.delivery_window,
+    reliabilityScore: row.reliability_score,
+    specialties: row.specialties || [],
+    catalog: row.catalog || [],
+    notes: row.notes,
+  };
+}
+
+function formatRequest(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    title: row.title,
+    deliveryWindow: row.delivery_window,
+    grade: row.grade,
+    status: row.status,
+    notes: row.notes,
+    items: row.items || [],
+    quotes: row.quotes || [],
+    createdAt: row.created_at,
+  };
+}
+
+function formatOrder(row) {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    buyerName: row.buyer_name,
+    coopId: row.coop_id,
+    coopName: row.coop_name,
+    accreditationNo: row.accreditation_no,
+    deliveryWindow: row.delivery_window,
+    stage: row.stage,
+    totalKg: row.total_kg,
+    totalPhp: row.total_php,
+    savingsPhp: row.savings_php,
+    receiptNo: row.receipt_no,
+    receiptStatus: row.receipt_status,
+    items: row.items || [],
+    deliveredAt: row.delivered_at,
+    orderedDate: new Date(row.created_at).toISOString().slice(0, 10),
+  };
+}
+
+// Health check
+app.get("/api/health", async (_req, res, next) => {
+  try {
+    await ensureDbInitialized();
+    res.json({ ok: true, dbMode: getDbMode(), catalogCount: PRODUCE_CATALOG.length });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Auth routes
+app.get("/api/auth/me", async (req, res, next) => {
+  try {
+    const user = await getSessionUser(req);
+    res.json({ user: user || null });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/register", async (req, res, next) => {
+  try {
+    const {
+      email,
+      password,
+      orgName,
+      orgType = "Public Institution",
+      district = "Zamboanga City",
+      contactPerson,
+      phone = "",
+    } = req.body || {};
+
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return res.status(400).json({ error: "Please enter a valid email address." });
+    }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
+    if (!orgName || !String(orgName).trim()) {
+      return res.status(400).json({ error: "Organization name is required." });
+    }
+    if (!contactPerson || !String(contactPerson).trim()) {
+      return res.status(400).json({ error: "Contact person name is required." });
+    }
+
+    const existing = await query("SELECT id FROM users WHERE email = $1 LIMIT 1", [normalizedEmail]);
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "An account with this email already exists." });
+    }
+
+    const rows = await query(
+      `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status)
+       VALUES ($1, $2, 'user', $3, $4, $5, $6, $7, 'Pending Verification')
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+      [
+        normalizedEmail,
+        hashPassword(String(password)),
+        String(orgName).trim(),
+        String(orgType).trim(),
+        String(district).trim(),
+        String(contactPerson).trim(),
+        String(phone).trim(),
+      ]
+    );
+
+    const user = rows[0];
+    const token = signSessionToken({ userId: user.id, role: user.role });
+    setSessionCookie(res, token);
+    await logAudit(user.org_name, `New buyer account registered (${user.email})`, "user");
+
+    res.status(201).json({ user });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/login", async (req, res, next) => {
+  try {
+    const { email, password } = req.body || {};
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail || !password) {
+      return res.status(400).json({ error: "Email and password are required." });
+    }
+
+    const rows = await query("SELECT * FROM users WHERE email = $1 LIMIT 1", [normalizedEmail]);
+    const user = rows[0];
+    if (!user || !verifyPassword(String(password), user.password_hash)) {
+      return res.status(401).json({ error: "Invalid email or password." });
+    }
+    if (user.status === "Suspended") {
+      return res.status(403).json({ error: "This account is suspended. Contact AniVest Admin." });
+    }
+
+    const token = signSessionToken({ userId: user.id, role: user.role });
+    setSessionCookie(res, token);
+    res.json({ user: sanitizeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/auth/logout", (_req, res) => {
+  clearSessionCookie(res);
+  res.json({ ok: true });
+});
+
+app.patch("/api/auth/profile", requireAuth, async (req, res, next) => {
+  try {
+    const { orgName, orgType, district, contactPerson, phone, currentPassword, newPassword } =
+      req.body || {};
+
+    if (newPassword) {
+      if (String(newPassword).length < 8) {
+        return res.status(400).json({ error: "New password must be at least 8 characters." });
+      }
+      const userRows = await query("SELECT password_hash FROM users WHERE id = $1", [req.user.id]);
+      if (!userRows[0] || !verifyPassword(String(currentPassword || ""), userRows[0].password_hash)) {
+        return res.status(400).json({ error: "Current password is incorrect." });
+      }
+      await query("UPDATE users SET password_hash = $1 WHERE id = $2", [
+        hashPassword(String(newPassword)),
+        req.user.id,
+      ]);
+    }
+
+    const updated = await query(
+      `UPDATE users
+       SET org_name = COALESCE($1, org_name),
+           org_type = COALESCE($2, org_type),
+           district = COALESCE($3, district),
+           contact_person = COALESCE($4, contact_person),
+           phone = COALESCE($5, phone)
+       WHERE id = $6
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+      [
+        orgName ? String(orgName).trim() : null,
+        orgType ? String(orgType).trim() : null,
+        district ? String(district).trim() : null,
+        contactPerson ? String(contactPerson).trim() : null,
+        phone !== undefined ? String(phone).trim() : null,
+        req.user.id,
+      ]
+    );
+
+    res.json({ user: updated[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Cooperatives
+app.get("/api/cooperatives", requireAuth, async (req, res, next) => {
+  try {
+    const rows =
+      req.user.role === "admin"
+        ? await query("SELECT * FROM cooperatives ORDER BY id DESC")
+        : await query("SELECT * FROM cooperatives WHERE status = 'Accredited' ORDER BY id ASC");
+    res.json({ cooperatives: rows.map(formatCoop) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/cooperatives", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const {
+      name,
+      barangay,
+      accreditationNo,
+      memberCount = 40,
+      deliveryWindow = "6:00 – 7:30 AM",
+      status = "Accredited",
+      notes = "Onboarded via AniVest Admin Portal.",
+    } = req.body || {};
+
+    if (!name || !barangay) {
+      return res.status(400).json({ error: "Cooperative name and barangay are required." });
+    }
+
+    const accNo =
+      (accreditationNo && String(accreditationNo).trim()) ||
+      `DA-R9-2026-${Math.floor(400 + Math.random() * 500)}`;
+
+    const catalog = [
+      { produceId: "pechay", pricePerKg: 49, availableKg: 180, grade: "Grade A" },
+      { produceId: "tomatoes", pricePerKg: 58, availableKg: 240, grade: "Grade A" },
+      { produceId: "eggplant", pricePerKg: 51, availableKg: 260, grade: "Grade A" },
+    ];
+
+    const rows = await query(
+      `INSERT INTO cooperatives (name, barangay, accreditation_no, status, member_count, delivery_days, delivery_window, reliability_score, specialties, catalog, notes)
+       VALUES ($1, $2, $3, $4, $5, '["Mon","Thu"]'::jsonb, $6, 95, '["Native Pechay","Salad Tomatoes","Purple Eggplant"]'::jsonb, $7::jsonb, $8)
+       RETURNING *`,
+      [
+        String(name).trim(),
+        String(barangay).trim(),
+        accNo,
+        status,
+        Number(memberCount) || 40,
+        deliveryWindow,
+        JSON.stringify(catalog),
+        String(notes).trim(),
+      ]
+    );
+
+    const coop = formatCoop(rows[0]);
+    await logAudit(req.user.org_name, `Added cooperative ${coop.name} (${coop.status})`, "admin");
+    res.status(201).json({ cooperative: coop });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/cooperatives/:id", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const { status } = req.body || {};
+    if (!["Accredited", "Pending Review", "Suspended"].includes(status)) {
+      return res.status(400).json({ error: "Invalid cooperative status." });
+    }
+
+    const existing = await query("SELECT * FROM cooperatives WHERE id = $1", [id]);
+    if (!existing[0]) return res.status(404).json({ error: "Cooperative not found." });
+
+    const cleanAccNo =
+      status === "Accredited"
+        ? existing[0].accreditation_no.replace(" (Pending)", "")
+        : existing[0].accreditation_no;
+
+    const updated = await query(
+      "UPDATE cooperatives SET status = $1, accreditation_no = $2 WHERE id = $3 RETURNING *",
+      [status, cleanAccNo, id]
+    );
+
+    const coop = formatCoop(updated[0]);
+    await logAudit(req.user.org_name, `Marked ${coop.name} as ${status}`, "admin");
+    res.json({ cooperative: coop });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Weekly Requests & Quotes
+app.get("/api/requests", requireAuth, async (req, res, next) => {
+  try {
+    const rows =
+      req.user.role === "admin"
+        ? await query("SELECT * FROM requests ORDER BY created_at DESC")
+        : await query("SELECT * FROM requests WHERE user_id = $1 ORDER BY created_at DESC", [
+            req.user.id,
+          ]);
+    res.json({ requests: rows.map(formatRequest) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/requests", requireAuth, async (req, res, next) => {
+  try {
+    const { title, deliveryWindow, grade = "Grade A", notes = "", items = [] } = req.body || {};
+    const validItems = (Array.isArray(items) ? items : []).filter((i) => Number(i.qtyKg) > 0);
+    if (!validItems.length) {
+      return res.status(400).json({ error: "Select at least one produce item with quantity > 0." });
+    }
+
+    const enrichedItems = validItems.map((item) => {
+      const ref = PRODUCE_CATALOG.find((p) => p.id === item.produceId);
+      return {
+        produceId: item.produceId,
+        name: ref ? ref.name : item.produceId,
+        qtyKg: Number(item.qtyKg),
+      };
+    });
+
+    const wholesaleBenchmarkPhp = enrichedItems.reduce((sum, item) => {
+      const ref = PRODUCE_CATALOG.find((p) => p.id === item.produceId);
+      return sum + (ref ? ref.benchmarkWholesale : 70) * item.qtyKg;
+    }, 0);
+
+    const accreditedCoops = (
+      await query("SELECT * FROM cooperatives WHERE status = 'Accredited'")
+    ).map(formatCoop);
+
+    const reqId = `REQ-2026-${String(Date.now()).slice(-4)}`;
+
+    const quotes = accreditedCoops
+      .map((coop, idx) => {
+        let matched = 0;
+        let totalPhp = 0;
+
+        enrichedItems.forEach((reqItem) => {
+          const entry = coop.catalog.find((c) => c.produceId === reqItem.produceId);
+          const ref = PRODUCE_CATALOG.find((p) => p.id === reqItem.produceId);
+          if (entry) {
+            matched += 1;
+            totalPhp += entry.pricePerKg * reqItem.qtyKg;
+          } else {
+            totalPhp += ((ref ? ref.farmgateAvg : 48) + 4) * reqItem.qtyKg;
+          }
+        });
+
+        const fulfillmentPct = Math.round((matched / enrichedItems.length) * 100);
+        if (fulfillmentPct === 0) return null;
+
+        return {
+          id: `q-${reqId}-${idx + 1}`,
+          coopId: coop.id,
+          coopName: coop.name,
+          accreditationNo: coop.accreditationNo,
+          fulfillmentPct,
+          deliverySlot: `${coop.deliveryDays[0] || "Mon"} ${coop.deliveryWindow.split("–")[0].trim()}`,
+          totalPhp,
+          wholesaleBenchmarkPhp,
+          note:
+            fulfillmentPct === 100
+              ? `100% direct match from ${coop.barangay} harvest.`
+              : `Partial direct stock (${fulfillmentPct}%) with partner co-op fill.`,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.fulfillmentPct - a.fulfillmentPct || a.totalPhp - b.totalPhp);
+
+    const status = quotes.length > 0 ? "Quotes Ready" : "Open for Quotes";
+    const inserted = await query(
+      `INSERT INTO requests (id, user_id, title, delivery_window, grade, status, notes, items, quotes)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9::jsonb)
+       RETURNING *`,
+      [
+        reqId,
+        req.user.id,
+        String(title || "Weekly Institutional Produce Order").trim(),
+        String(deliveryWindow || "Mon · 6:00 – 7:30 AM"),
+        String(grade),
+        status,
+        String(notes).trim(),
+        JSON.stringify(enrichedItems),
+        JSON.stringify(quotes),
+      ]
+    );
+
+    const totalKg = enrichedItems.reduce((s, i) => s + i.qtyKg, 0);
+    await logAudit(
+      req.user.org_name,
+      `Posted ${reqId} (${totalKg} kg across ${enrichedItems.length} produce lines)`,
+      "user"
+    );
+
+    res.status(201).json({ request: formatRequest(inserted[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
+  try {
+    const reqId = req.params.id;
+    const { quoteId } = req.body || {};
+
+    const reqRows = await query("SELECT * FROM requests WHERE id = $1 LIMIT 1", [reqId]);
+    const reqRow = reqRows[0];
+    if (!reqRow) return res.status(404).json({ error: "Request not found." });
+    if (req.user.role !== "admin" && reqRow.user_id !== req.user.id) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+
+    const quotes = reqRow.quotes || [];
+    const quote = quotes.find((q) => q.id === quoteId);
+    if (!quote) return res.status(400).json({ error: "Selected quote not found." });
+
+    const buyerRows = await query("SELECT org_name FROM users WHERE id = $1 LIMIT 1", [reqRow.user_id]);
+    const buyerName = buyerRows[0]?.org_name || req.user.org_name;
+
+    const coopRows = await query("SELECT * FROM cooperatives WHERE id = $1 LIMIT 1", [quote.coopId]);
+    const coop = coopRows[0] ? formatCoop(coopRows[0]) : null;
+
+    const reqItems = reqRow.items || [];
+    const totalKg = reqItems.reduce((sum, i) => sum + Number(i.qtyKg), 0);
+    const savingsPhp = Math.max(0, Number(quote.wholesaleBenchmarkPhp || 0) - Number(quote.totalPhp));
+
+    const orderItems = reqItems.map((item) => {
+      const catEntry = coop?.catalog.find((c) => c.produceId === item.produceId);
+      const ref = PRODUCE_CATALOG.find((p) => p.id === item.produceId);
+      return {
+        name: item.name,
+        qtyKg: Number(item.qtyKg),
+        unitPrice: catEntry ? catEntry.pricePerKg : ref ? ref.farmgateAvg : 48,
+      };
+    });
+
+    const orderId = `ANV-2026-${String(Date.now()).slice(-4)}`;
+    const insertedOrder = await query(
+      `INSERT INTO orders (id, user_id, buyer_name, coop_id, coop_name, accreditation_no, delivery_window, stage, total_kg, total_php, savings_php, receipt_no, receipt_status, items, delivered_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'Confirmed', $8, $9, $10, 'Pending Delivery', 'Draft OR Prepared', $11::jsonb, $12)
+       RETURNING *`,
+      [
+        orderId,
+        reqRow.user_id,
+        buyerName,
+        quote.coopId,
+        quote.coopName,
+        quote.accreditationNo,
+        quote.deliverySlot,
+        totalKg,
+        quote.totalPhp,
+        savingsPhp,
+        JSON.stringify(orderItems),
+        `Scheduled ${quote.deliverySlot}`,
+      ]
+    );
+
+    await query("DELETE FROM requests WHERE id = $1", [reqId]);
+    await logAudit(
+      buyerName,
+      `Confirmed ${orderId} with ${quote.coopName} (₱${Number(quote.totalPhp).toLocaleString()})`,
+      "user"
+    );
+
+    res.status(201).json({ order: formatOrder(insertedOrder[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Orders
+app.get("/api/orders", requireAuth, async (req, res, next) => {
+  try {
+    const rows =
+      req.user.role === "admin"
+        ? await query("SELECT * FROM orders ORDER BY created_at DESC")
+        : await query("SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC", [
+            req.user.id,
+          ]);
+    res.json({ orders: rows.map(formatOrder) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/orders/:id/advance", requireAuth, async (req, res, next) => {
+  try {
+    const orderId = req.params.id;
+    const rows = await query("SELECT * FROM orders WHERE id = $1 LIMIT 1", [orderId]);
+    const order = rows[0];
+    if (!order) return res.status(404).json({ error: "Order not found." });
+
+    const isOwner = order.user_id === req.user.id;
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && !isOwner) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+    if (!isAdmin && order.stage !== "In Transit") {
+      return res.status(403).json({ error: "Buyers can confirm delivery once order is In Transit." });
+    }
+
+    const idx = ORDER_STAGES.indexOf(order.stage);
+    if (idx === -1 || idx >= ORDER_STAGES.length - 1) {
+      return res.status(400).json({ error: "Order is already delivered." });
+    }
+
+    const nextStage = ORDER_STAGES[idx + 1];
+    const isNowDelivered = nextStage === "Delivered";
+    const receiptNo =
+      isNowDelivered && order.receipt_no === "Pending Delivery"
+        ? `OR-2026-${String(Math.floor(10000 + Math.random() * 89999))}`
+        : order.receipt_no;
+    const receiptStatus = isNowDelivered ? "Audit Ready" : order.receipt_status;
+    const deliveredAt = isNowDelivered
+      ? `Delivered · ${new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`
+      : order.delivered_at;
+
+    const updated = await query(
+      `UPDATE orders
+       SET stage = $1, receipt_no = $2, receipt_status = $3, delivered_at = $4
+       WHERE id = $5
+       RETURNING *`,
+      [nextStage, receiptNo, receiptStatus, deliveredAt, orderId]
+    );
+
+    await logAudit(
+      req.user.org_name,
+      `Order ${orderId} updated to ${nextStage}${isNowDelivered ? ` (${receiptNo})` : ""}`,
+      req.user.role
+    );
+
+    res.json({ order: formatOrder(updated[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Admin endpoints
+app.get("/api/admin/overview", requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const logs = await query("SELECT id, actor, action, role, created_at FROM audit_logs ORDER BY id DESC LIMIT 12");
+    res.json({ activities: logs });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const rows = await query(
+      `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at
+       FROM users ORDER BY id DESC`
+    );
+    res.json({ users: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const {
+      email,
+      password,
+      role = "user",
+      orgName,
+      orgType = "Public Institution",
+      district = "Zamboanga City",
+      contactPerson,
+      phone = "",
+      status = "Verified",
+    } = req.body || {};
+
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail || !normalizedEmail.includes("@")) {
+      return res.status(400).json({ error: "Valid email is required." });
+    }
+    if (!password || String(password).length < 8) {
+      return res.status(400).json({ error: "Password must be at least 8 characters." });
+    }
+    if (!["user", "admin"].includes(role)) {
+      return res.status(400).json({ error: "Invalid role." });
+    }
+
+    const existing = await query("SELECT id FROM users WHERE email = $1 LIMIT 1", [normalizedEmail]);
+    if (existing.length > 0) {
+      return res.status(409).json({ error: "Email is already registered." });
+    }
+
+    const rows = await query(
+      `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+      [
+        normalizedEmail,
+        hashPassword(String(password)),
+        role,
+        String(orgName || (role === "admin" ? "AniVest Operations" : "Buyer Organization")).trim(),
+        String(orgType).trim(),
+        String(district).trim(),
+        String(contactPerson || "Account Holder").trim(),
+        String(phone).trim(),
+        status,
+      ]
+    );
+
+    await logAudit(req.user.org_name, `Created ${role} account (${normalizedEmail})`, "admin");
+    res.status(201).json({ user: rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const userId = Number(req.params.id);
+    const { status, role } = req.body || {};
+
+    if (userId === req.user.id && status === "Suspended") {
+      return res.status(400).json({ error: "You cannot suspend your own active admin account." });
+    }
+
+    const rows = await query(
+      `UPDATE users
+       SET status = COALESCE($1, status),
+           role = COALESCE($2, role)
+       WHERE id = $3
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+      [status || null, role || null, userId]
+    );
+    if (!rows[0]) return res.status(404).json({ error: "User not found." });
+
+    await logAudit(req.user.org_name, `Updated ${rows[0].email} (${rows[0].status})`, "admin");
+    res.json({ user: rows[0] });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Error handler
+app.use((err, _req, res, _next) => {
+  console.error("[anivest-api]", err);
+  res.status(500).json({ error: err.message || "Internal server error." });
+});
+
+export default app;

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AniVest">
+  <rect width="64" height="64" rx="16" fill="#2f6b46"/>
+  <path d="M18 44c0-14 11-25 27-25 0 16-11 27-27 27Z" fill="#fffdf7"/>
+  <path d="M22 43c5-8 11-14 20-19" fill="none" stroke="#2f6b46" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="45" cy="19" r="3" fill="#e0b25b"/>
+</svg>
