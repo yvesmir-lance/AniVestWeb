@@ -8,7 +8,6 @@ import {
   RefreshCw,
   ShieldCheck,
   Sprout,
-  Store,
   TrendingUp,
   Truck,
   UserCircle2,
@@ -99,7 +98,6 @@ function AniVestWorkspace() {
     { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "directory", label: "Co-op Directory", icon: Sprout, count: cooperatives.length },
     { id: "orders", label: "Orders & Receipts", icon: PackageCheck, count: orders.length },
-    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const adminPendingQueue =
@@ -112,7 +110,6 @@ function AniVestWorkspace() {
     { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "orders", label: "Orders & Delivery", icon: Truck, count: orders.length },
     { id: "buyers", label: "Accounts & Audit", icon: Building2, count: adminUsers.length },
-    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const sellerNav = [
@@ -120,7 +117,6 @@ function AniVestWorkspace() {
     { id: "catalog", label: "My Catalog", icon: Wheat, count: (cooperatives[0]?.catalog || []).length || null },
     { id: "demand", label: "Buyer Demand", icon: TrendingUp, count: requests.length || null },
     { id: "orders", label: "Dispatch & Orders", icon: Truck, count: orders.length || null },
-    { id: "profile", label: "Co-op Profile", icon: Store },
   ];
 
   const navItems = isAdmin ? adminNav : isSeller ? sellerNav : buyerNav;
@@ -198,8 +194,11 @@ function AniVestWorkspace() {
 
       <div className="workspace-body">
         <aside className="sidebar">
-          <div>
-            <p className="sidebar-kicker">{isAdmin ? "Admin Operations" : isSeller ? "Cooperative Seller" : "Buyer Workspace"}</p>
+          <div className="sidebar-section">
+            <div className="sidebar-head">
+              <span className="sidebar-head-dot" />
+              <p className="sidebar-kicker">{isAdmin ? "Admin Operations" : isSeller ? "Cooperative Seller" : "Buyer Workspace"}</p>
+            </div>
             <nav className="sidebar-nav" aria-label="Portal sections">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -211,8 +210,8 @@ function AniVestWorkspace() {
                     onClick={() => setActiveTab(item.id)}
                   >
                     <span className="nav-item-left">
-                      <Icon size={16} />
-                      <span>{item.label}</span>
+                      <span className="nav-icon"><Icon size={16} /></span>
+                      <span className="nav-label">{item.label}</span>
                     </span>
                     {item.count !== null && item.count !== undefined && (
                       <span className="nav-count">{item.count}</span>

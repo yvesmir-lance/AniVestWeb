@@ -12,7 +12,6 @@ export function AuthScreen() {
     email: "",
     password: "",
     orgName: "",
-    orgType: "Public Institution",
     district: "Zamboanga City",
     contactPerson: "",
     phone: "",
@@ -46,7 +45,7 @@ export function AuthScreen() {
           email: form.email,
           password: form.password,
           orgName: form.orgName,
-          orgType: form.orgType,
+          orgType: "University",
           district: form.district,
           contactPerson: form.contactPerson,
           phone: form.phone,
@@ -165,7 +164,7 @@ export function AuthScreen() {
                 ? "Use your registered email and password."
                 : mode === "seller"
                   ? "Cooperative accounts and listings start as Pending Review until accredited by an AniVest admin."
-                  : "Buyer accounts start as Pending Verification until approved by an AniVest admin."}
+                  : "University accounts start as Pending Verification until approved by an AniVest admin."}
             </p>
           </div>
 
@@ -198,21 +197,9 @@ export function AuthScreen() {
                     </div>
                   </div>
                 ) : (
-                  <div className="form-row-2">
-                    <div>
-                      <label className="field-label" htmlFor="orgType">Organization type</label>
-                      <select id="orgType" className="select" style={{ width: "100%" }} value={form.orgType} onChange={onChange("orgType")}>
-                        <option>Public Institution</option>
-                        <option>Public Hospital</option>
-                        <option>Municipal Feeding Program</option>
-                        <option>School / University</option>
-                        <option>Government Office</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="field-label" htmlFor="district">District / City</label>
-                      <input id="district" className="input" style={{ width: "100%" }} value={form.district} onChange={onChange("district")} required />
-                    </div>
+                  <div>
+                    <label className="field-label" htmlFor="district">University / Campus location</label>
+                    <input id="district" className="input" style={{ width: "100%" }} value={form.district} onChange={onChange("district")} placeholder="e.g., Baliwasan, Zamboanga City" required />
                   </div>
                 )}
                 <div className="form-row-2">
