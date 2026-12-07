@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Building2, CheckCircle2, FileText, Shield, UserPlus, X } from "lucide-react";
+import { Building2, CheckCircle2, FileText, Shield, Trash2, UserPlus, X } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
 
 export function AdminBuyers() {
-  const { adminUsers, orders, updateUserStatus, createManagedUser, user } = useAniVest();
+  const { adminUsers, orders, updateUserStatus, createManagedUser, deleteManagedUser, user } = useAniVest();
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [busy, setBusy] = useState("");
@@ -79,6 +79,11 @@ export function AdminBuyers() {
         {u.status === "Suspended" && (
           <button type="button" className="btn-secondary" disabled={busy === `${u.id}-Pending Verification`} onClick={() => setStatus(u.id, "Pending Verification")}>
             Move to Pending
+          </button>
+        )}
+        {u.id !== user.id && countFor(u.id) === 0 && (
+          <button type="button" className="btn-danger-outline" disabled={busy === `${u.id}-delete`} onClick={async () => { if (!window.confirm(`Delete account ${u.email}?`)) return; setBusy(`${u.id}-delete`); try { await deleteManagedUser(u.id); } catch (error) { setErr(error.message || "Failed to delete account."); } finally { setBusy(""); } }}>
+            <Trash2 size={14} /> Delete
           </button>
         )}
       </div>

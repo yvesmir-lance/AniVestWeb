@@ -38,6 +38,7 @@ export const api = {
 
   getRequests: () => request("/api/requests"),
   createRequest: (payload) => request("/api/requests", { method: "POST", body: JSON.stringify(payload) }),
+  deleteRequest: (requestId) => request(`/api/requests/${encodeURIComponent(requestId)}`, { method: "DELETE" }),
   confirmQuote: (requestId, quoteId) =>
     request(`/api/requests/${encodeURIComponent(requestId)}/confirm`, {
       method: "POST",
@@ -51,4 +52,5 @@ export const api = {
   getAdminUsers: () => request("/api/admin/users"),
   createAdminUser: (payload) => request("/api/admin/users", { method: "POST", body: JSON.stringify(payload) }),
   updateAdminUser: (id, payload) => request(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+  deleteAdminUser: (id) => request(`/api/admin/users/${id}`, { method: "DELETE" }),
 };

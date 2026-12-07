@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Check, Plus, ShieldCheck } from "lucide-react";
+import { Check, Plus, ShieldCheck, X } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
-  const { requests, confirmQuote } = useAniVest();
+  const { requests, confirmQuote, cancelRequest } = useAniVest();
   const [busy, setBusy] = useState("");
 
   const handleConfirm = async (requestId, quoteId) => {
@@ -59,7 +59,12 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
                       {req.notes ? ` - "${req.notes}"` : ""}
                     </div>
                   </div>
-                  <span className="badge badge-green">{req.status}</span>
+                  <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap" }}>
+                    <span className="badge badge-green">{req.status}</span>
+                    <button type="button" className="btn-secondary" disabled={busy === `cancel-${req.id}`} onClick={async () => { setBusy(`cancel-${req.id}`); try { await cancelRequest(req.id); } finally { setBusy(""); } }}>
+                      <X size={14} /> {busy === `cancel-${req.id}` ? "Cancelling..." : "Cancel Request"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="catalog-chips" style={{ marginBottom: "1rem" }}>

@@ -129,6 +129,11 @@ export function AniVestProvider({ children }) {
     return res.order;
   };
 
+  const cancelRequest = async (requestId) => {
+    await api.deleteRequest(requestId);
+    await refreshAll(user);
+  };
+
   const updateCoopStatus = async (coopId, status) => {
     const res = await api.updateCooperative(coopId, { status });
     await refreshAll(user);
@@ -159,6 +164,11 @@ export function AniVestProvider({ children }) {
     return res.user;
   };
 
+  const deleteManagedUser = async (userId) => {
+    await api.deleteAdminUser(userId);
+    await refreshAll(user);
+  };
+
   const value = useMemo(
     () => ({
       user,
@@ -178,11 +188,13 @@ export function AniVestProvider({ children }) {
       updateProfile,
       createWeeklyRequest,
       confirmQuote,
+      cancelRequest,
       updateCoopStatus,
       addCooperative,
       advanceOrderStage,
       updateUserStatus,
       createManagedUser,
+      deleteManagedUser,
       clearError: () => setError(""),
     }),
     [user, booting, loadingData, error, cooperatives, requests, orders, adminUsers, activities, refreshAll]

@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Sprout,
   Truck,
+  UserCircle2,
 } from "lucide-react";
 import { AniVestProvider, useAniVest } from "./context/AniVestContext";
 import { AuthScreen } from "./pages/AuthScreen";
@@ -22,6 +23,7 @@ import { AdminCooperatives } from "./pages/admin/AdminCooperatives";
 import { AdminOrders } from "./pages/admin/AdminOrders";
 import { AdminBuyers } from "./pages/admin/AdminBuyers";
 import { AdminRequests } from "./pages/admin/AdminRequests";
+import { BuyerProfile } from "./pages/buyer/BuyerProfile";
 
 function LoadingScreen() {
   return (
@@ -60,6 +62,7 @@ function AniVestWorkspace() {
     { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "directory", label: "Co-op Directory", icon: Sprout, count: cooperatives.length },
     { id: "orders", label: "Orders & Receipts", icon: PackageCheck, count: orders.length },
+    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const adminPendingQueue =
@@ -72,6 +75,7 @@ function AniVestWorkspace() {
     { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "orders", label: "Orders & Delivery", icon: Truck, count: orders.length },
     { id: "buyers", label: "Accounts & Audit", icon: Building2, count: adminUsers.length },
+    { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
   const navItems = isAdmin ? adminNav : buyerNav;
@@ -147,7 +151,7 @@ function AniVestWorkspace() {
 
         <main className="main-content">
           {error && (
-            <div className="alert-error" role="alert" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem" }}>
+            <div className="alert-error" role="alert" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem", alignItems: "flex-start" }}>
               <span>{error}</span>
               <button type="button" className="alert-dismiss" onClick={clearError} aria-label="Dismiss">x</button>
             </div>
@@ -171,12 +175,14 @@ function AniVestWorkspace() {
             />
           )}
           {!isAdmin && buyerTab === "orders" && <BuyerOrders />}
+          {!isAdmin && buyerTab === "profile" && <BuyerProfile />}
 
           {isAdmin && adminTab === "overview" && <AdminOverview onNavigate={setAdminTab} />}
           {isAdmin && adminTab === "coops" && <AdminCooperatives />}
           {isAdmin && adminTab === "requests" && <AdminRequests />}
           {isAdmin && adminTab === "orders" && <AdminOrders />}
           {isAdmin && adminTab === "buyers" && <AdminBuyers />}
+          {isAdmin && adminTab === "profile" && <BuyerProfile />}
         </main>
       </div>
 

@@ -7,6 +7,7 @@ export function AuthScreen() {
   const [mode, setMode] = useState("login");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     email: "",
     password: "",
@@ -84,8 +85,13 @@ export function AuthScreen() {
           </div>
 
           <div className="auth-demo-note">
-            <strong>Default admin (after first deploy):</strong>
-            <span>admin@anivest.ph / AniVestAdmin2026!</span>
+            <strong>Demo accounts (first DB init):</strong>
+            <span>Admin: admin@anivest.ph / AniVestAdmin2026!</span>
+            <span>Buyer: buyer@zcmc.gov.ph / BuyerZcmc2026!</span>
+            <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.6rem", flexWrap: "wrap" }}>
+              <button type="button" className="btn-link" onClick={() => { setMode("login"); setForm((p) => ({ ...p, email: "admin@anivest.ph", password: "AniVestAdmin2026!" })); }}>Use admin demo</button>
+              <button type="button" className="btn-link" onClick={() => { setMode("login"); setForm((p) => ({ ...p, email: "buyer@zcmc.gov.ph", password: "BuyerZcmc2026!" })); }}>Use buyer demo</button>
+            </div>
           </div>
         </section>
 
@@ -153,7 +159,12 @@ export function AuthScreen() {
             </div>
             <div>
               <label className="field-label" htmlFor="password">Password</label>
-              <input id="password" type="password" className="input" style={{ width: "100%" }} value={form.password} onChange={onChange("password")} required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <input id="password" type={showPassword ? "text" : "password"} className="input" style={{ width: "100%" }} value={form.password} onChange={onChange("password")} required minLength={8} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+                <button type="button" className="btn-secondary" onClick={() => setShowPassword((v) => !v)} style={{ whiteSpace: "nowrap" }}>
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </div>
               {mode === "register" && <p className="row-meta" style={{ marginTop: "0.35rem" }}>Minimum 8 characters.</p>}
             </div>
 

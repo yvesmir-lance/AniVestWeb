@@ -13,6 +13,7 @@ import {
   getSessionUser,
   requireAdmin,
   requireAuth,
+  sanitizeUser,
   setSessionCookie,
   signSessionToken,
 } from "./auth.js";
@@ -439,6 +440,23 @@ app.post("/api/requests", requireAuth, async (req, res, next) => {
   }
 });
 
+app.delete("/api/requests/:id", requireAuth, async (req, res, next) => {
+  try {
+    const reqId = req.params.id;
+    const reqRows = await query("SELECT * FROM requests WHERE id = $1 LIMIT 1", [reqId]);
+    const reqRow = reqRows[0];
+    if (!reqRow) return res.status(404).json({ error: "Request not found." });
+    if (req.user.role !== "admin" && reqRow.user_id !== req.user.id) {
+      return res.status(403).json({ error: "Forbidden." });
+    }
+    await query("DELETE FROM requests WHERE id = $1", [reqId]);
+    await logAudit(req.user.org_name, `Cancelled request ${reqId}`, req.user.role);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
   try {
     const reqId = req.params.id;
@@ -593,6 +611,25 @@ app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res, next) =
        FROM users ORDER BY id DESC`
     );
     res.json({ users: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.delete("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const userId = Number(req.params.id);
+    if (userId === req.user.id) return res.status(400).json({ error: "You cannot delete your own account." });
+    const rows = await query("SELECT id, email, role FROM users WHERE id = $1 LIMIT 1", [userId]);
+    if (!rows[0]) return res.status(404).json({ error: "User not found." });
+    const orderCount = await query("SELECT COUNT(*)::int AS cnt FROM orders WHERE user_id = $1", [userId]);
+    if ((orderCount[0]?.cnt || 0) > 0) {
+      return res.status(400).json({ error: "Cannot delete an account with existing orders. Suspend it instead." });
+    }
+    await query("DELETE FROM requests WHERE user_id = $1", [userId]);
+    await query("DELETE FROM users WHERE id = $1", [userId]);
+    await logAudit(req.user.org_name, `Deleted account ${rows[0].email}`, "admin");
+    res.json({ ok: true });
   } catch (err) {
     next(err);
   }
