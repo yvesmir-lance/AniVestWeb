@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   ClipboardList,
@@ -57,6 +57,26 @@ function AniVestWorkspace() {
   const [adminTab, setAdminTab] = useState("overview");
   const [sellerTab, setSellerTab] = useState("overview");
   const [requestModal, setRequestModal] = useState({ open: false, produceId: null });
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileRef = useRef(null);
+
+  useEffect(() => {
+    if (!profileMenuOpen) return undefined;
+    const onDocClick = (event) => {
+      if (profileRef.current && !profileRef.current.contains(event.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKey = (event) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [profileMenuOpen]);
 
   if (booting) return <LoadingScreen />;
   if (!user) return <AuthScreen />;
@@ -66,6 +86,13 @@ function AniVestWorkspace() {
   const roleClass = isAdmin ? "role-admin" : isSeller ? "role-seller" : "role-buyer";
   const activeTab = isAdmin ? adminTab : isSeller ? sellerTab : buyerTab;
   const setActiveTab = isAdmin ? setAdminTab : isSeller ? setSellerTab : setBuyerTab;
+  const initials = (user.org_name || user.email || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
 
   const buyerNav = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -115,20 +142,57 @@ function AniVestWorkspace() {
         </div>
 
         <div className="topbar-right">
-          <div className="user-chip" title={user.email}>
-            <span className="user-chip-name">{user.org_name}</span>
-            <span className={`user-chip-role ${isAdmin ? "is-admin" : isSeller ? "is-seller" : ""}`}>
-              {isAdmin ? "Administrator" : isSeller ? `Cooperative Seller - ${user.status}` : user.status}
-            </span>
-          </div>
           <button type="button" className="btn-ghost-sm" onClick={() => refreshAll()} title="Refresh data">
             <RefreshCw size={14} className={loadingData ? "spin" : ""} />
-            Refresh
+            <span className="btn-label">Refresh</span>
           </button>
-          <button type="button" className="btn-ghost-sm" onClick={logout}>
-            <LogOut size={14} />
-            Sign out
-          </button>
+          <div className="profile-wrap" ref={profileRef}>
+            <button
+              type="button"
+              className="avatar-button"
+              onClick={() => setProfileMenuOpen((open) => !open)}
+              aria-haspopup="menu"
+              aria-expanded={profileMenuOpen}
+              title={`${user.org_name} (${user.email})`}
+            >
+              {initials}
+            </button>
+            {profileMenuOpen && (
+              <div className="profile-menu" role="menu">
+                <div className="profile-menu-head">
+                  <span className="profile-menu-name">{user.org_name}</span>
+                  <span className="profile-menu-meta">{user.email}</span>
+                  <span className="profile-menu-role">
+                    {isAdmin ? "Administrator" : isSeller ? `Cooperative Seller - ${user.status}` : `Buyer - ${user.status}`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="profile-menu-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    setActiveTab("profile");
+                  }}
+                >
+                  <UserCircle2 size={16} />
+                  My Profile
+                </button>
+                <button
+                  type="button"
+                  className="profile-menu-item is-danger"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    logout();
+                  }}
+                >
+                  <LogOut size={16} />
+                  Sign out
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
