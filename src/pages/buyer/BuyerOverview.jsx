@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
 import {
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
+  Heart,
+  Leaf,
   Minus,
   Plus,
   Search,
   ShoppingBasket,
   Sprout,
+  Star,
   Store,
   TrendingUp,
   Truck,
@@ -21,9 +25,15 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
   const { user, requests, orders, cooperatives } = useAniVest();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [liked, setLiked] = useState({});
 
   const totalSavings = orders.reduce((sum, o) => sum + Number(o.savingsPhp || 0), 0);
   const inProgressOrders = orders.filter((o) => o.stage !== "Delivered");
+  const totalKg = orders.reduce((sum, o) => sum + Number(o.totalKg || 0), 0);
+  const avgReliability = cooperatives.length
+    ? cooperatives.reduce((sum, c) => sum + Number(c.reliabilityScore || 95), 0) / cooperatives.length
+    : 96;
+  const rating = Math.min(5, Math.max(4.2, avgReliability / 20)).toFixed(1);
 
   const offers = useMemo(() => {
     return PRODUCE_CATALOG.map((product) => {
@@ -56,46 +66,81 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
   });
 
   const stores = cooperatives.slice(0, 3);
+  const deal = offers[0] || null;
+  const spotlight = offers.slice(0, 3);
+
+  const toggleLike = (id) => setLiked((prev) => ({ ...prev, [id]: !prev[id] }));
 
   return (
     <div>
-      <section className="shop-hero">
-        <div className="shop-hero-inner">
-          <p className="page-eyebrow">Direct farm sourcing</p>
-          <h1>Farm-fresh produce for {user.org_name}</h1>
-          <p className="shop-hero-sub">
-            Shop straight from DA-accredited Zamboanga cooperatives. Compare live farmgate prices, build a basket, and
-            lock in a weekly delivery.
+      <section className="fresh-hero">
+        <div className="fresh-hero-copy">
+          <span className="fresh-pill">
+            <Leaf size={13} />
+            100% DA-accredited Zamboanga farms
+          </span>
+          <h1 className="fresh-title">
+            Fresh harvest,
+            <br />
+            delivered <em>direct</em> to your kitchen
+          </h1>
+          <p className="fresh-copy">
+            Shop the week&rsquo;s best farmgate prices from verified cooperatives. Build a basket, compare quotes, and
+            lock in delivery in minutes.
           </p>
-          <div className="shop-hero-actions">
-            <div className="shop-search">
-              <Search size={18} />
-              <input
-                type="search"
-                value={query}
-                placeholder="Search produce, category, or cooperative"
-                onChange={(event) => setQuery(event.target.value)}
-                aria-label="Search produce"
-              />
-            </div>
-            <button type="button" className="btn-lime shop-hero-cta" onClick={onOpenNewRequest}>
+          <div className="fresh-cta-row">
+            <button type="button" className="btn-orange" onClick={() => onNavigate("directory")}>
+              <ShoppingBasket size={16} />
+              Shop co-ops
+            </button>
+            <button type="button" className="btn-ghost-green" onClick={onOpenNewRequest}>
               <Plus size={15} />
               Weekly order
             </button>
           </div>
-          <div className="category-chips" role="tablist" aria-label="Produce categories">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                role="tab"
-                aria-selected={category === cat}
-                className={`category-chip ${category === cat ? "is-active" : ""}`}
-                onClick={() => setCategory(cat)}
-              >
-                {cat}
-              </button>
-            ))}
+          <div className="fresh-trust">
+            <div className="fresh-avatars" aria-hidden="true">
+              <span>ZU</span>
+              <span>EC</span>
+              <span>WC</span>
+              <span>+{Math.max(1, cooperatives.length)}</span>
+            </div>
+            <div>
+              <div className="fresh-stars">
+                <Star size={12} fill="currentColor" /> {rating}
+                <span>institutional rating</span>
+              </div>
+              <span className="fresh-trust-meta">{totalKg.toLocaleString()} kg sourced for {user.org_name}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="fresh-hero-visual">
+          <div className="fresh-visual-img" aria-hidden="true" />
+          {spotlight.map(({ product, entry }, idx) => {
+            const visual = produceVisual(product.id);
+            return (
+              <span key={product.id} className={`fresh-float fresh-float-${idx + 1} tone-${visual.tone}`}>
+                {visual.emoji}
+              </span>
+            );
+          })}
+          {deal && (
+            <div className="fresh-price-card">
+              <span className="fresh-price-kicker">Today&rsquo;s best price</span>
+              <strong>
+                ₱{deal.entry.pricePerKg}
+                <span>/kg</span>
+              </strong>
+              <span className="fresh-price-item">
+                {deal.product.name} &middot; {deal.coop.name.split(" ")[0]}
+              </span>
+            </div>
+          )}
+          <div className="fresh-badge">
+            <span className="fresh-badge-dot" />
+            Fresh this week
+            <strong>{offers.length} products</strong>
           </div>
         </div>
       </section>
@@ -142,14 +187,85 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
         </div>
       </div>
 
-      <div className="section-head">
+      <div className="promo-grid">
+        <section className="promo-card promo-green">
+          <div className="promo-copy">
+            <span className="promo-kicker">Sourced in Zamboanga</span>
+            <h3>Discover our co-ops</h3>
+            <p>Meet the farmer groups behind every kilo, their harvest calendars, and their delivery routes.</p>
+            <button type="button" className="btn-orange" onClick={() => onNavigate("directory")}>
+              Explore co-ops <ArrowUpRight size={15} />
+            </button>
+          </div>
+          <div className="promo-pins" aria-hidden="true">
+            {stores.map((coop) => (
+              <span key={coop.id} className="promo-pin">
+                <span className="promo-pin-dot" />
+                {coop.barangay}
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {deal && (
+          <section className="promo-card promo-deal">
+            <div className="promo-copy">
+              <span className="promo-kicker">Weekly harvest pick</span>
+              <h3>{deal.product.name}</h3>
+              <p>
+                {deal.product.category} &middot; Grade A &middot; {deal.entry.availableKg} kg available
+              </p>
+              <div className="promo-price">
+                <strong>₱{deal.entry.pricePerKg}</strong>
+                <span>/kg</span>
+                <s>₱{deal.product.benchmarkWholesale}</s>
+              </div>
+              <button type="button" className="btn-orange" onClick={() => onAddToCart(deal.product.id, 50)}>
+                <Plus size={15} /> Add to basket
+              </button>
+            </div>
+            <div className={`promo-art tone-${produceVisual(deal.product.id).tone}`} aria-hidden="true">
+              <span className="promo-emoji">{produceVisual(deal.product.id).emoji}</span>
+              <span className="promo-rating">
+                <Star size={12} fill="currentColor" /> {rating}
+              </span>
+            </div>
+          </section>
+        )}
+      </div>
+
+      <div className="section-head fresh-section-head">
         <div>
           <p className="page-eyebrow">Today&rsquo;s market</p>
-          <h2>Fresh from the co-ops</h2>
+          <h2>Best-selling produce</h2>
+          <span className="fresh-section-sub">Handpicked harvests, priced at the farmgate.</span>
         </div>
-        <span className="section-count">
-          {visible.length} of {offers.length} products
-        </span>
+        <span className="section-count">{visible.length} of {offers.length} products</span>
+      </div>
+
+      <div className="shop-toolbar fresh-toolbar">
+        <div className="shop-search filter-search">
+          <Search size={16} />
+          <input
+            type="search"
+            value={query}
+            placeholder="Search produce, category, or cooperative"
+            onChange={(event) => setQuery(event.target.value)}
+            aria-label="Search produce"
+          />
+        </div>
+        <div className="category-chips fresh-chips">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`category-chip ${category === cat ? "is-active" : ""}`}
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
       </div>
 
       {visible.length === 0 ? (
@@ -157,7 +273,7 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
           <ShoppingBasket size={26} />
           <strong>No produce matches your search</strong>
           <p className="row-meta">Try a different keyword or category, or browse every cooperative in the directory.</p>
-          <button type="button" className="btn-secondary" onClick={() => onNavigate("directory")}>
+          <button type="button" className="btn-orange" onClick={() => onNavigate("directory")}>
             <Sprout size={14} />
             Browse co-ops
           </button>
@@ -167,30 +283,40 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
           {visible.map(({ product, coop, entry, savings }) => {
             const visual = produceVisual(product.id);
             const qty = Number(cart[product.id] || 0);
+            const itemRating = Math.min(5, Math.max(4.3, Number(coop?.reliabilityScore || 95) / 20)).toFixed(1);
             return (
               <article key={product.id} className="product-card">
                 <div className={`product-media tone-${visual.tone}`}>
                   <span className="product-emoji" aria-hidden="true">{visual.emoji}</span>
-                  {savings > 0 ? (
-                    <span className="product-badge">Save ₱{savings}/kg</span>
-                  ) : (
-                    <span className="product-badge">Farmgate</span>
-                  )}
+                  <span className="product-badge">{savings > 0 ? `Save ₱${savings}/kg` : "Farmgate"}</span>
+                  <button
+                    type="button"
+                    className={`product-like ${liked[product.id] ? "is-liked" : ""}`}
+                    onClick={() => toggleLike(product.id)}
+                    aria-label={`${liked[product.id] ? "Remove" : "Save"} ${product.name}`}
+                    aria-pressed={Boolean(liked[product.id])}
+                  >
+                    <Heart size={14} fill={liked[product.id] ? "currentColor" : "none"} />
+                  </button>
                 </div>
                 <div className="product-body">
                   <span className="product-cat">{product.category}</span>
                   <h3 className="product-name">{product.name}</h3>
                   <p className="product-coop">
-                    <Store size={13} />
+                    <Store size={12} />
                     {coop?.name}
                   </p>
+                  <div className="product-rating">
+                    <Star size={12} fill="currentColor" />
+                    {itemRating}
+                    <span>({entry.availableKg} kg available)</span>
+                  </div>
                   <div className="product-meta">
                     <div className="product-price">
                       <strong>₱{entry.pricePerKg}</strong>
                       <span>/kg</span>
                       <s>₱{product.benchmarkWholesale}</s>
                     </div>
-                    <span className="product-stock">{entry.availableKg} kg avail.</span>
                   </div>
                   {qty > 0 ? (
                     <div className="product-actions">
@@ -215,11 +341,11 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
                   ) : (
                     <button
                       type="button"
-                      className="btn-primary product-add"
+                      className="product-add"
                       onClick={() => onAddToCart(product.id, 50)}
                     >
                       <Plus size={15} />
-                      Add 50 kg
+                      Add to basket
                     </button>
                   )}
                 </div>
@@ -229,13 +355,42 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
         </div>
       )}
 
-      <div className="section-head">
+      <div className="trust-strip">
+        <div className="trust-copy">
+          <h3>Trusted by <em>institutional</em> kitchens</h3>
+          <p>Real cooperatives, verified volumes, and receipts inside AniVest.</p>
+        </div>
+        <div className="trust-stats">
+          <div className="trust-stat">
+            <span className="trust-icon"><Truck size={16} /></span>
+            <strong>{orders.length}<sup>+</sup></strong>
+            <span>Orders fulfilled</span>
+          </div>
+          <div className="trust-stat">
+            <span className="trust-icon"><Sprout size={16} /></span>
+            <strong>{cooperatives.length}<sup>+</sup></strong>
+            <span>Accredited co-ops</span>
+          </div>
+          <div className="trust-stat">
+            <span className="trust-icon"><ShoppingBasket size={16} /></span>
+            <strong>{totalKg.toLocaleString()}<sup>kg</sup></strong>
+            <span>Produce sourced</span>
+          </div>
+          <div className="trust-stat">
+            <span className="trust-icon"><Star size={16} /></span>
+            <strong>{rating}<sup>★</sup></strong>
+            <span>Buyer rating</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="section-head" style={{ marginTop: "1.2rem" }}>
         <div>
           <p className="page-eyebrow">Storefronts</p>
           <h2>Shop by cooperative</h2>
         </div>
-        <button type="button" className="btn-secondary" onClick={() => onNavigate("directory")}>
-          All co-ops <ArrowRight size={14} />
+        <button type="button" className="btn-ghost-green" onClick={() => onNavigate("directory")}>
+          View all <ArrowRight size={14} />
         </button>
       </div>
 
@@ -286,7 +441,7 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
         <section className="card">
           <div className="card-head">
             <h2>Quotes waiting for you</h2>
-            <button type="button" className="btn-secondary" onClick={() => onNavigate("requests")}>
+            <button type="button" className="btn-ghost-green" onClick={() => onNavigate("requests")}>
               View all <ArrowRight size={14} />
             </button>
           </div>
@@ -303,8 +458,8 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
                       {req.quotes.length} co-op quote{req.quotes.length === 1 ? "" : "s"}
                     </div>
                   </div>
-                  <button type="button" className="btn-primary" onClick={() => onNavigate("requests")}>
-                    <ClipboardIcon />
+                  <button type="button" className="btn-orange" onClick={() => onNavigate("requests")}>
+                    <ShoppingBasket size={15} />
                     Compare
                   </button>
                 </div>
@@ -345,8 +500,4 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
       </div>
     </div>
   );
-}
-
-function ClipboardIcon() {
-  return <ShoppingBasket size={15} />;
 }

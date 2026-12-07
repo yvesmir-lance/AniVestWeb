@@ -33,7 +33,7 @@ export function SellerOverview({ onNavigate }) {
             <span className="badge badge-green">{coop?.reliabilityScore ?? 0}% on-time</span>
           </div>
         </div>
-        <button type="button" className="btn-lime" onClick={() => onNavigate("catalog")}>
+        <button type="button" className="btn-orange" onClick={() => onNavigate("catalog")}>
           <Wheat size={16} />
           Manage catalog
         </button>
