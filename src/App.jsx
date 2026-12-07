@@ -159,7 +159,7 @@ function AniVestWorkspace() {
           >
             <Menu size={18} />
           </button>
-          <div className="brand-lockup">
+          <div className="brand-lockup topbar-brand">
             <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <rect width="64" height="64" rx="16" fill="#d8f5b0" />
               <path d="M18 44c0-14 11-25 27-25 0 16-11 27-27 27Z" fill="#123823" />
@@ -169,6 +169,10 @@ function AniVestWorkspace() {
             <span>AniVest</span>
             <span className="brand-badge">{isAdmin ? "Admin" : isSeller ? "Co-op Seller" : "Buyer"}</span>
           </div>
+          <span className="topbar-context">
+            <span className="topbar-context-label">{isAdmin ? "Admin Operations" : isSeller ? "Cooperative Seller" : "Buyer Workspace"}</span>
+            <span className="topbar-context-sub">AniVest sourcing platform</span>
+          </span>
         </div>
 
         <div className="topbar-right">
@@ -231,6 +235,19 @@ function AniVestWorkspace() {
 
       <div className="workspace-body">
         <aside className={`sidebar ${sidebarOpen ? "is-open" : ""}`}>
+          <div className="sidebar-brand">
+            <svg width="34" height="34" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#d8f5b0" />
+              <path d="M18 44c0-14 11-25 27-25 0 16-11 27-27 27Z" fill="#123823" />
+              <path d="M22 43c5-8 11-14 20-19" stroke="#d8f5b0" strokeWidth="3" strokeLinecap="round" />
+              <circle cx="45" cy="19" r="3" fill="#123823" />
+            </svg>
+            <div className="sidebar-brand-text">
+              <span className="sidebar-brand-name">AniVest</span>
+              <span className="sidebar-brand-role">{isAdmin ? "Admin Console" : isSeller ? "Cooperative Seller" : "Buyer Portal"}</span>
+            </div>
+          </div>
+
           <div className="sidebar-section">
             <div className="sidebar-head">
               <span className="sidebar-head-dot" />
