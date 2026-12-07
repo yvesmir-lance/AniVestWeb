@@ -67,15 +67,21 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
             Shop straight from DA-accredited Zamboanga cooperatives. Compare live farmgate prices, build a basket, and
             lock in a weekly delivery.
           </p>
-          <div className="shop-search">
-            <Search size={18} />
-            <input
-              type="search"
-              value={query}
-              placeholder="Search produce, category, or cooperative"
-              onChange={(event) => setQuery(event.target.value)}
-              aria-label="Search produce"
-            />
+          <div className="shop-hero-actions">
+            <div className="shop-search">
+              <Search size={18} />
+              <input
+                type="search"
+                value={query}
+                placeholder="Search produce, category, or cooperative"
+                onChange={(event) => setQuery(event.target.value)}
+                aria-label="Search produce"
+              />
+            </div>
+            <button type="button" className="btn-lime shop-hero-cta" onClick={onOpenNewRequest}>
+              <Plus size={15} />
+              Weekly order
+            </button>
           </div>
           <div className="category-chips" role="tablist" aria-label="Produce categories">
             {CATEGORIES.map((cat) => (
@@ -337,26 +343,6 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest, cart = {}, onAddTo
           </div>
         </section>
       </div>
-
-      <section className="card" style={{ marginTop: "1.2rem" }}>
-        <div className="card-head">
-          <h2>Ready to order?</h2>
-        </div>
-        <p className="row-meta" style={{ marginBottom: "0.9rem" }}>
-          Add produce to your basket, then review to turn it into a weekly request. Cooperatives respond with quotes you
-          can compare side by side.
-        </p>
-        <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
-          <button type="button" className="btn-primary" onClick={onOpenNewRequest}>
-            <Plus size={16} />
-            Start a weekly order
-          </button>
-          <button type="button" className="btn-secondary" onClick={() => onNavigate("requests")}>
-            <ShoppingBasket size={15} />
-            Go to basket &amp; quotes
-          </button>
-        </div>
-      </section>
     </div>
   );
 }

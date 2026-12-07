@@ -45,7 +45,7 @@ export function SellerOverview({ onNavigate }) {
         </div>
       )}
 
-      <div className="kpi-grid">
+      <div className="kpi-grid shop-kpi">
         <div className="kpi-card">
           <div className="kpi-card-top">
             <span className="kpi-icon"><Truck size={17} /></span>
