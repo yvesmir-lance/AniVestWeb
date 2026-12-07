@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LogIn, ShieldCheck, Sprout, UserPlus } from "lucide-react";
+import { BadgeCheck, Leaf, LogIn, ShieldCheck, Sprout, UserPlus } from "lucide-react";
 import { useAniVest } from "../context/AniVestContext";
 
 export function AuthScreen() {
@@ -47,6 +47,9 @@ export function AuthScreen() {
 
   return (
     <div className="auth-shell">
+      <div className="auth-orb auth-orb-1" aria-hidden="true" />
+      <div className="auth-orb auth-orb-2" aria-hidden="true" />
+      <div className="auth-orb auth-orb-3" aria-hidden="true" />
       <div className="auth-layout">
         <section className="auth-hero">
           <div className="brand-lockup" style={{ marginBottom: "1.5rem" }}>
@@ -67,6 +70,21 @@ export function AuthScreen() {
             Post weekly bulk needs, compare transparent farmgate quotes, track deliveries, and keep audit-ready receipts.
           </p>
 
+          <div className="auth-stats">
+            <div className="auth-stat">
+              <strong>100%</strong>
+              <span>DA-accredited suppliers</span>
+            </div>
+            <div className="auth-stat">
+              <strong>30-40%</strong>
+              <span>Below wholesale pricing</span>
+            </div>
+            <div className="auth-stat">
+              <strong>Same-day</strong>
+              <span>Audit-ready receipts</span>
+            </div>
+          </div>
+
           <div className="auth-feature-list">
             <div className="auth-feature">
               <Sprout size={18} />
@@ -78,8 +96,15 @@ export function AuthScreen() {
             <div className="auth-feature">
               <ShieldCheck size={18} />
               <div>
-                <strong>Role-based accounts</strong>
-                <p>Separate buyer and admin workspaces with secure session login.</p>
+                <strong>Role-based workspaces</strong>
+                <p>Separate buyer and admin portals with secure session login.</p>
+              </div>
+            </div>
+            <div className="auth-feature">
+              <Leaf size={18} />
+              <div>
+                <strong>Sagip Saka ready</strong>
+                <p>Transparent farmgate quotes and compliance-friendly records.</p>
               </div>
             </div>
           </div>
@@ -96,6 +121,10 @@ export function AuthScreen() {
         </section>
 
         <section className="auth-card">
+          <div className="auth-card-top">
+            <span className="auth-card-icon"><BadgeCheck size={18} /></span>
+            <span className="row-meta" style={{ marginTop: 0 }}>Secure institutional access</span>
+          </div>
           <div className="auth-tabs">
             <button type="button" className={`auth-tab ${mode === "login" ? "is-active" : ""}`} onClick={() => setMode("login")}>
               <LogIn size={15} /> Sign in

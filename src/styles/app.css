@@ -610,6 +610,8 @@ img, svg { display: block; }
 }
 
 .auth-shell {
+  position: relative;
+  overflow: hidden;
   min-height: 100vh;
   background:
     radial-gradient(900px 500px at 15% -5%, rgba(217, 242, 184, 0.28), transparent 60%),
@@ -621,6 +623,8 @@ img, svg { display: block; }
   justify-content: center;
 }
 .auth-layout {
+  position: relative;
+  z-index: 1;
   width: min(1140px, 100%);
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
@@ -778,6 +782,131 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
   outline-offset: 2px;
 }
 
+
+.auth-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.5;
+  pointer-events: none;
+  z-index: 0;
+}
+.auth-orb-1 {
+  width: 460px; height: 460px;
+  top: -140px; left: -120px;
+  background: radial-gradient(circle, rgba(217, 242, 184, 0.7), transparent 70%);
+  animation: orbFloat 16s ease-in-out infinite;
+}
+.auth-orb-2 {
+  width: 520px; height: 520px;
+  bottom: -180px; right: -140px;
+  background: radial-gradient(circle, rgba(120, 190, 150, 0.55), transparent 70%);
+  animation: orbFloat 20s ease-in-out infinite reverse;
+}
+.auth-orb-3 {
+  width: 320px; height: 320px;
+  top: 40%; left: 55%;
+  background: radial-gradient(circle, rgba(255, 244, 200, 0.45), transparent 70%);
+  animation: orbFloat 24s ease-in-out infinite;
+}
+@keyframes orbFloat {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(30px, -40px) scale(1.08); }
+}
+
+.auth-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+  max-width: 540px;
+}
+.auth-stat {
+  padding: 0.85rem 0.9rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(217, 242, 184, 0.2);
+  backdrop-filter: blur(6px);
+  transition: all var(--transition);
+}
+.auth-stat:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: translateY(-2px);
+}
+.auth-stat strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: #dff3c6;
+  line-height: 1.1;
+}
+.auth-stat span {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.72rem;
+  color: rgba(246, 250, 243, 0.72);
+  line-height: 1.4;
+}
+
+.auth-card-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.1rem;
+}
+.auth-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #e3f4c9 0%, #cfe9ab 100%);
+  color: #163d28;
+  flex-shrink: 0;
+}
+
+.page-transition {
+  animation: pageTransition 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes pageTransition {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.stack-list > * {
+  animation: pageTransition 0.3s ease-out backwards;
+}
+.stack-list > *:nth-child(1) { animation-delay: 0.02s; }
+.stack-list > *:nth-child(2) { animation-delay: 0.06s; }
+.stack-list > *:nth-child(3) { animation-delay: 0.1s; }
+.stack-list > *:nth-child(4) { animation-delay: 0.14s; }
+.stack-list > *:nth-child(5) { animation-delay: 0.18s; }
+.stack-list > *:nth-child(n+6) { animation-delay: 0.2s; }
+
+.kpi-card {
+  animation: pageTransition 0.35s ease-out backwards;
+}
+.kpi-grid > *:nth-child(1) { animation-delay: 0.03s; }
+.kpi-grid > *:nth-child(2) { animation-delay: 0.08s; }
+.kpi-grid > *:nth-child(3) { animation-delay: 0.13s; }
+.kpi-grid > *:nth-child(4) { animation-delay: 0.18s; }
+
+.nav-item {
+  position: relative;
+}
+.nav-item.is-active::before {
+  content: "";
+  position: absolute;
+  left: -1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 55%;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #d9f2b8, #7abf8f);
+}
+
 @media (max-width: 1120px) {
   .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .panel-grid, .coop-grid { grid-template-columns: 1fr; }
@@ -803,6 +932,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
     align-items: flex-start;
   }
   .auth-hero { padding: 0.5rem 0; }
+  .auth-stats { grid-template-columns: 1fr 1fr; }
+  .auth-orb-3 { display: none; }
 }
 
 @media (max-width: 640px) {

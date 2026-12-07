@@ -150,6 +150,7 @@ function AniVestWorkspace() {
         </aside>
 
         <main className="main-content">
+          <div key={activeTab} className="page-transition">
           {error && (
             <div className="alert-error" role="alert" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem", alignItems: "flex-start" }}>
               <span>{error}</span>
@@ -183,6 +184,7 @@ function AniVestWorkspace() {
           {isAdmin && adminTab === "orders" && <AdminOrders />}
           {isAdmin && adminTab === "buyers" && <AdminBuyers />}
           {isAdmin && adminTab === "profile" && <BuyerProfile />}
+          </div>
         </main>
       </div>
 
