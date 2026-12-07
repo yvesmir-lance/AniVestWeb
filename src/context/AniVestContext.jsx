@@ -56,7 +56,7 @@ export function AniVestProvider({ children }) {
       setError("");
     } catch (err) {
       setError(err.message || "Failed to load data.");
-      if (err.status === 401) {
+      if (err.status === 401 || err.status === 403) {
         setUser(null);
       }
     } finally {

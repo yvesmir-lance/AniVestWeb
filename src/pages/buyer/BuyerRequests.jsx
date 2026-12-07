@@ -20,7 +20,7 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Steps 1 &amp; 2 · Request &amp; Compare</p>
+          <p className="page-eyebrow">Steps 1 &amp; 2 - Request &amp; Compare</p>
           <h1>Weekly Requests &amp; Co-op Quotes</h1>
           <p className="page-subtitle">
             Post weekly produce volume, compare transparent farmgate quotes from accredited cooperatives, and confirm in one click.
@@ -52,11 +52,11 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
                 <div className="card-head" style={{ flexWrap: "wrap" }}>
                   <div>
                     <div className="row-title" style={{ fontSize: "1.08rem" }}>
-                      {req.id} · {req.title}
+                      {req.id} - {req.title}
                     </div>
                     <div className="row-meta">
-                      Delivery: {req.deliveryWindow} · {req.grade} · {totalKg} kg total
-                      {req.notes ? ` · "${req.notes}"` : ""}
+                      Delivery: {req.deliveryWindow} - {req.grade} - {totalKg} kg total
+                      {req.notes ? ` - "${req.notes}"` : ""}
                     </div>
                   </div>
                   <span className="badge badge-green">{req.status}</span>
@@ -65,7 +65,7 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
                 <div className="catalog-chips" style={{ marginBottom: "1rem" }}>
                   {req.items.map((item) => (
                     <span key={item.produceId} className="catalog-chip">
-                      <strong>{item.name}</strong> · {item.qtyKg} kg
+                      <strong>{item.name}</strong> - {item.qtyKg} kg
                     </span>
                   ))}
                 </div>
@@ -89,7 +89,7 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
                             </span>
                           </div>
                           <div className="row-meta">
-                            {quote.fulfillmentPct}% volume match · Slot: {quote.deliverySlot} · {quote.note}
+                            {quote.fulfillmentPct}% volume match - Slot: {quote.deliverySlot} - {quote.note}
                           </div>
                         </div>
 

@@ -21,6 +21,7 @@ import { AdminOverview } from "./pages/admin/AdminOverview";
 import { AdminCooperatives } from "./pages/admin/AdminCooperatives";
 import { AdminOrders } from "./pages/admin/AdminOrders";
 import { AdminBuyers } from "./pages/admin/AdminBuyers";
+import { AdminRequests } from "./pages/admin/AdminRequests";
 
 function LoadingScreen() {
   return (
@@ -68,6 +69,7 @@ function AniVestWorkspace() {
   const adminNav = [
     { id: "overview", label: "Command Overview", icon: LayoutDashboard, count: adminPendingQueue || null },
     { id: "coops", label: "Cooperatives", icon: ShieldCheck, count: cooperatives.length },
+    { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "orders", label: "Orders & Delivery", icon: Truck, count: orders.length },
     { id: "buyers", label: "Accounts & Audit", icon: Building2, count: adminUsers.length },
   ];
@@ -147,7 +149,7 @@ function AniVestWorkspace() {
           {error && (
             <div className="alert-error" role="alert" style={{ marginBottom: "1rem", display: "flex", justifyContent: "space-between", gap: "1rem" }}>
               <span>{error}</span>
-              <button type="button" className="alert-dismiss" onClick={clearError} aria-label="Dismiss">×</button>
+              <button type="button" className="alert-dismiss" onClick={clearError} aria-label="Dismiss">x</button>
             </div>
           )}
 
@@ -172,6 +174,7 @@ function AniVestWorkspace() {
 
           {isAdmin && adminTab === "overview" && <AdminOverview onNavigate={setAdminTab} />}
           {isAdmin && adminTab === "coops" && <AdminCooperatives />}
+          {isAdmin && adminTab === "requests" && <AdminRequests />}
           {isAdmin && adminTab === "orders" && <AdminOrders />}
           {isAdmin && adminTab === "buyers" && <AdminBuyers />}
         </main>

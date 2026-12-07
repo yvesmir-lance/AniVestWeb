@@ -15,7 +15,7 @@ export function AdminOverview({ onNavigate }) {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Admin Side · Operations &amp; Compliance</p>
+          <p className="page-eyebrow">Admin Side - Operations &amp; Compliance</p>
           <h1>AniVest Platform Command</h1>
           <p className="page-subtitle">
             Verify DA-accredited cooperatives, manage buyer accounts, monitor fulfillment, and keep Sagip Saka audit records complete.
@@ -72,7 +72,7 @@ export function AdminOverview({ onNavigate }) {
                 <div key={coop.id} className="list-row">
                   <div>
                     <div className="row-title">{coop.name}</div>
-                    <div className="row-meta">Cooperative · {coop.barangay} · {coop.accreditationNo}</div>
+                    <div className="row-meta">Cooperative - {coop.barangay} - {coop.accreditationNo}</div>
                   </div>
                   <button type="button" className="btn-primary" onClick={() => updateCoopStatus(coop.id, "Accredited")}>
                     <ShieldCheck size={15} />
@@ -85,7 +85,7 @@ export function AdminOverview({ onNavigate }) {
                 <div key={buyer.id} className="list-row">
                   <div>
                     <div className="row-title">{buyer.org_name}</div>
-                    <div className="row-meta">Buyer · {buyer.org_type} · {buyer.email}</div>
+                    <div className="row-meta">Buyer - {buyer.org_type} - {buyer.email}</div>
                   </div>
                   <button type="button" className="btn-primary" onClick={() => updateUserStatus(buyer.id, "Verified")}>
                     <CheckCircle2 size={15} />

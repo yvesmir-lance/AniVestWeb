@@ -6,7 +6,7 @@ import { useAniVest } from "../context/AniVestContext";
 export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId = null }) {
   const { createWeeklyRequest } = useAniVest();
   const [title, setTitle] = useState("Weekly Institutional Produce Order");
-  const [deliveryWindow, setDeliveryWindow] = useState("Mon – 6:00 – 7:30 AM");
+  const [deliveryWindow, setDeliveryWindow] = useState("Mon 6:00-7:30 AM");
   const [grade, setGrade] = useState("Grade A");
   const [notes, setNotes] = useState("Standard crate packing with delivery weigh-in slip.");
   const [quantities, setQuantities] = useState(() => {
@@ -64,7 +64,7 @@ export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId =
       <div className="modal-panel">
         <div className="modal-head">
           <div>
-            <p className="page-eyebrow">Step 1 · Weekly Bulk Request</p>
+            <p className="page-eyebrow">Step 1 - Weekly Bulk Request</p>
             <h2 id="new-req-title">Post Weekly Produce Needs</h2>
           </div>
           <button type="button" className="btn-secondary" onClick={onClose}>
@@ -84,11 +84,11 @@ export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId =
             <div>
               <label className="field-label" htmlFor="req-window">Preferred Delivery Window</label>
               <select id="req-window" className="select" style={{ width: "100%" }} value={deliveryWindow} onChange={(e) => setDeliveryWindow(e.target.value)}>
-                <option value="Mon – 6:00 – 7:30 AM">Mon – 6:00 – 7:30 AM</option>
-                <option value="Tue – 6:00 – 7:30 AM">Tue – 6:00 – 7:30 AM</option>
-                <option value="Wed – 6:30 – 8:00 AM">Wed – 6:30 – 8:00 AM</option>
-                <option value="Thu – 6:00 – 7:30 AM">Thu – 6:00 – 7:30 AM</option>
-                <option value="Fri – 6:30 – 8:00 AM">Fri – 6:30 – 8:00 AM</option>
+                <option value="Mon 6:00-7:30 AM">Mon 6:00-7:30 AM</option>
+                <option value="Tue 6:00-7:30 AM">Tue 6:00-7:30 AM</option>
+                <option value="Wed 6:30-8:00 AM">Wed 6:30-8:00 AM</option>
+                <option value="Thu 6:00-7:30 AM">Thu 6:00-7:30 AM</option>
+                <option value="Fri 6:30-8:00 AM">Fri 6:30-8:00 AM</option>
               </select>
             </div>
             <div>
@@ -108,7 +108,7 @@ export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId =
                   <div>
                     <div className="row-title" style={{ fontSize: "0.86rem" }}>{item.name}</div>
                     <div className="row-meta">
-                      {item.category} · Avg co-op rate ~₱{item.farmgateAvg}/kg (vs ₱{item.benchmarkWholesale} wholesale)
+                      {item.category} - Avg co-op rate ~₱{item.farmgateAvg}/kg (vs ₱{item.benchmarkWholesale} wholesale)
                     </div>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}>

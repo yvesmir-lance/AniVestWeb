@@ -61,8 +61,8 @@ export function AdminBuyers() {
           {u.id === user.id && <span className="badge badge-lime">You</span>}
         </div>
         <div className="row-meta">
-          {u.org_type} · {u.district} · {u.contact_person} ({u.email}{u.phone ? `, ${u.phone}` : ""})
-          {u.role === "user" ? ` · ${countFor(u.id)} orders (₱${spendFor(u.id).toLocaleString()})` : ""}
+          {u.org_type} - {u.district} - {u.contact_person} ({u.email}{u.phone ? `, ${u.phone}` : ""})
+          {u.role === "user" ? ` - ${countFor(u.id)} orders (₱${spendFor(u.id).toLocaleString()})` : ""}
         </div>
       </div>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -89,7 +89,7 @@ export function AdminBuyers() {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Admin Side · Accounts &amp; Audit Archive</p>
+          <p className="page-eyebrow">Admin Side - Accounts &amp; Audit Archive</p>
           <h1>Accounts &amp; Compliance</h1>
           <p className="page-subtitle">Verify buyer accounts, manage admin access, and inspect archived official receipts.</p>
         </div>
@@ -219,6 +219,7 @@ export function AdminBuyers() {
                 <div>
                   <label className="field-label" htmlFor="u-pass">Temporary password</label>
                   <input id="u-pass" type="password" className="input" style={{ width: "100%" }} value={form.password} onChange={onChange("password")} minLength={8} required />
+                  <p className="row-meta" style={{ marginTop: "0.3rem" }}>Min 8 characters.</p>
                 </div>
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>

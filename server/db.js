@@ -138,7 +138,7 @@ export async function ensureDbInitialized() {
           status TEXT NOT NULL DEFAULT 'Pending Review',
           member_count INTEGER NOT NULL DEFAULT 30,
           delivery_days JSONB NOT NULL DEFAULT '["Mon","Thu"]'::jsonb,
-          delivery_window TEXT NOT NULL DEFAULT '6:00 – 7:30 AM',
+          delivery_window TEXT NOT NULL DEFAULT '6:00-7:30 AM',
           reliability_score INTEGER NOT NULL DEFAULT 95,
           specialties JSONB NOT NULL DEFAULT '[]'::jsonb,
           catalog JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -188,7 +188,7 @@ export async function ensureDbInitialized() {
       `);
 
       const existingUsers = await rawQuery("SELECT COUNT(*)::int AS cnt FROM users");
-      if ((existingUsers[0]?.cnt || 0) === 0) {
+      if ((existingUsers[0].cnt || 0) === 0) {
         const adminEmail = (process.env.ADMIN_EMAIL || "admin@anivest.ph").toLowerCase();
         const adminPass = process.env.ADMIN_PASSWORD || "AniVestAdmin2026!";
 
@@ -216,19 +216,19 @@ export async function ensureDbInitialized() {
         const coopRows = await rawQuery(
           `INSERT INTO cooperatives (name, barangay, accreditation_no, status, member_count, delivery_days, delivery_window, reliability_score, specialties, catalog, notes)
            VALUES
-           ('Zamboanga Upland Farmers Co-op', 'Pasonanca – Dulian Zone', 'DA-R9-2026-0118', 'Accredited', 64, '["Mon","Thu"]'::jsonb, '6:00 – 7:30 AM', 98,
+           ('Zamboanga Upland Farmers Co-op', 'Pasonanca - Dulian Zone', 'DA-R9-2026-0118', 'Accredited', 64, '["Mon","Thu"]'::jsonb, '6:00-7:30 AM', 98,
             '["Native Pechay","Salad Tomatoes","Purple Eggplant","Native Ampalaya"]'::jsonb,
             '[{"produceId":"pechay","pricePerKg":48,"availableKg":240,"grade":"Grade A"},{"produceId":"tomatoes","pricePerKg":59,"availableKg":310,"grade":"Grade A"},{"produceId":"eggplant","pricePerKg":50,"availableKg":420,"grade":"Grade A"},{"produceId":"ampalaya","pricePerKg":65,"availableKg":160,"grade":"Grade A"}]'::jsonb,
             'Consistent early-morning cold-crate dispatch; complete BIR & DA Sagip Saka papers on file.'),
-           ('East Coast Growers Association', 'Curuan – Vitali Corridor', 'DA-R9-2026-0204', 'Accredited', 92, '["Mon","Wed","Fri"]'::jsonb, '6:30 – 8:00 AM', 95,
+           ('East Coast Growers Association', 'Curuan - Vitali Corridor', 'DA-R9-2026-0204', 'Accredited', 92, '["Mon","Wed","Fri"]'::jsonb, '6:30-8:00 AM', 95,
             '["Calabasa (Squash)","Purple Eggplant","Fresh Okra","Camote (Sweet Potato)"]'::jsonb,
             '[{"produceId":"squash","pricePerKg":32,"availableKg":600,"grade":"Grade A"},{"produceId":"eggplant","pricePerKg":53,"availableKg":350,"grade":"Grade A"},{"produceId":"okra","pricePerKg":52,"availableKg":190,"grade":"Grade A"},{"produceId":"sweet-potato","pricePerKg":36,"availableKg":500,"grade":"Grade A"}]'::jsonb,
             'High-volume root and gourd harvests suited for multi-site institutional meal schedules.'),
-           ('West Coast Veg & Greens Multi-Purpose Co-op', 'Ayala – Labuan Zone', 'DA-R9-2026-0279', 'Accredited', 48, '["Tue","Fri"]'::jsonb, '5:45 – 7:00 AM', 96,
+           ('West Coast Veg & Greens Multi-Purpose Co-op', 'Ayala - Labuan Zone', 'DA-R9-2026-0279', 'Accredited', 48, '["Tue","Fri"]'::jsonb, '5:45-7:00 AM', 96,
             '["Upland Kangkong","Native Pechay","Salad Tomatoes","Fresh Okra"]'::jsonb,
             '[{"produceId":"kangkong","pricePerKg":38,"availableKg":280,"grade":"Grade A"},{"produceId":"pechay","pricePerKg":51,"availableKg":180,"grade":"Grade A"},{"produceId":"tomatoes","pricePerKg":61,"availableKg":220,"grade":"Grade A"},{"produceId":"okra","pricePerKg":54,"availableKg":150,"grade":"Grade A"}]'::jsonb,
             'Same-morning harvest bundles for leafy greens; pre-washed and crate-weighed.'),
-           ('Barangay Salaan Agri-Producers Co-op', 'Salaan – Mercedes Zone', 'DA-R9-2026-0341 (Pending)', 'Pending Review', 37, '["Mon","Thu"]'::jsonb, '7:00 – 8:30 AM', 91,
+           ('Barangay Salaan Agri-Producers Co-op', 'Salaan - Mercedes Zone', 'DA-R9-2026-0341 (Pending)', 'Pending Review', 37, '["Mon","Thu"]'::jsonb, '7:00-8:30 AM', 91,
             '["Salad Tomatoes","Calabasa (Squash)","Camote (Sweet Potato)"]'::jsonb,
             '[{"produceId":"tomatoes","pricePerKg":57,"availableKg":200,"grade":"Grade A"},{"produceId":"squash","pricePerKg":31,"availableKg":380,"grade":"Grade A"},{"produceId":"sweet-potato","pricePerKg":35,"availableKg":300,"grade":"Grade A"}]'::jsonb,
             'Submitted DA Certificate of Accreditation & BIR ATP; awaiting Admin verification.')
@@ -241,7 +241,7 @@ export async function ensureDbInitialized() {
 
         await rawQuery(
           `INSERT INTO requests (id, user_id, title, delivery_window, grade, status, notes, items, quotes)
-           VALUES ($1, $2, 'Monday Kitchen Replenishment', 'Mon · 6:00 – 7:30 AM', 'Grade A', 'Quotes Ready',
+           VALUES ($1, $2, 'Monday Kitchen Replenishment', 'Mon 6:00-7:30 AM', 'Grade A', 'Quotes Ready',
              'Crate-packed leafy greens preferred before 7:00 AM receiving cutoff.',
              '[{"produceId":"pechay","name":"Native Pechay","qtyKg":60},{"produceId":"tomatoes","name":"Salad Tomatoes","qtyKg":85},{"produceId":"eggplant","name":"Purple Eggplant","qtyKg":120}]'::jsonb,
              $3::jsonb)`,
@@ -278,12 +278,12 @@ export async function ensureDbInitialized() {
         await rawQuery(
           `INSERT INTO orders (id, user_id, buyer_name, coop_id, coop_name, accreditation_no, delivery_window, stage, total_kg, total_php, savings_php, receipt_no, receipt_status, items, delivered_at)
            VALUES
-           ('ANV-2026-014', $1, $2, $3, 'Zamboanga Upland Farmers Co-op', 'DA-R9-2026-0118', 'Thu · 6:15 AM', 'Delivered', 265, 13895, 5965, 'OR-2026-00842', 'Audit Ready',
+           ('ANV-2026-014', $1, $2, $3, 'Zamboanga Upland Farmers Co-op', 'DA-R9-2026-0118', 'Thu 6:15 AM', 'Delivered', 265, 13895, 5965, 'OR-2026-00842', 'Audit Ready',
             '[{"name":"Native Pechay","qtyKg":60,"unitPrice":48},{"name":"Salad Tomatoes","qtyKg":85,"unitPrice":59},{"name":"Purple Eggplant","qtyKg":120,"unitPrice":50}]'::jsonb,
-            'Dec 5, 2026 · 6:20 AM'),
-           ('ANV-2026-015', $1, $2, $4, 'East Coast Growers Association', 'DA-R9-2026-0204', 'Fri · 7:00 AM', 'In Transit', 230, 9280, 4120, 'Pending Delivery', 'Draft OR Prepared',
+            'Dec 5, 2026 6:20 AM'),
+           ('ANV-2026-015', $1, $2, $4, 'East Coast Growers Association', 'DA-R9-2026-0204', 'Fri 7:00 AM', 'In Transit', 230, 9280, 4120, 'Pending Delivery', 'Draft OR Prepared',
             '[{"name":"Calabasa (Squash)","qtyKg":120,"unitPrice":32},{"name":"Fresh Okra","qtyKg":60,"unitPrice":52},{"name":"Camote (Sweet Potato)","qtyKg":50,"unitPrice":36}]'::jsonb,
-            'ETA Today · 7:00 AM')`,
+            'ETA Today 7:00 AM')`,
           [buyerId, buyerName, uplandId, eastCoastId]
         );
 

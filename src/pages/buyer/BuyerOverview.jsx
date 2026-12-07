@@ -14,7 +14,7 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
           <p className="page-eyebrow">Buyer Workspace</p>
           <h1>{user.org_name}</h1>
           <p className="page-subtitle">
-            {user.district} · Contact: {user.contact_person} ·{" "}
+            {user.district} - Contact: {user.contact_person} -{" "}
             <span className={`badge ${user.status === "Verified" ? "badge-green" : "badge-amber"}`}>
               {user.status}
             </span>
@@ -71,10 +71,10 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
                 <div key={req.id} className="list-row">
                   <div>
                     <div className="row-title">
-                      {req.id} · {req.title}
+                      {req.id} - {req.title}
                     </div>
                     <div className="row-meta">
-                      {req.items.reduce((s, i) => s + Number(i.qtyKg || 0), 0)} kg total · {req.deliveryWindow} ·{" "}
+                      {req.items.reduce((s, i) => s + Number(i.qtyKg || 0), 0)} kg total - {req.deliveryWindow} -{" "}
                       {req.quotes.length} co-op quote{req.quotes.length === 1 ? "" : "s"}
                     </div>
                   </div>
@@ -100,10 +100,10 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
               <div key={order.id} className="list-row-dark">
                 <div>
                   <div className="row-title">
-                    {order.id} · {order.coopName}
+                    {order.id} - {order.coopName}
                   </div>
                   <div className="row-meta">
-                    {order.totalKg} kg · ₱{Number(order.totalPhp).toLocaleString()} · {order.deliveredAt}
+                    {order.totalKg} kg - ₱{Number(order.totalPhp).toLocaleString()} - {order.deliveredAt}
                   </div>
                 </div>
                 <span className={`badge ${order.stage === "Delivered" ? "badge-lime" : "badge-amber"}`}>
@@ -135,12 +135,12 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
               <div>
                 <div className="row-title">{coop.name}</div>
                 <div className="row-meta">
-                  {coop.barangay} · {coop.accreditationNo} · {(coop.deliveryDays || []).join("/")} ({coop.deliveryWindow})
+                  {coop.barangay} - {coop.accreditationNo} - {(coop.deliveryDays || []).join("/")} ({coop.deliveryWindow})
                 </div>
                 <div className="catalog-chips">
                   {(coop.catalog || []).slice(0, 3).map((c) => (
                     <span key={c.produceId} className="catalog-chip">
-                      ₱{c.pricePerKg}/kg · {c.availableKg} kg avail.
+                      ₱{c.pricePerKg}/kg - {c.availableKg} kg avail.
                     </span>
                   ))}
                 </div>

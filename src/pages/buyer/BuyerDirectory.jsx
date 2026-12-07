@@ -67,7 +67,7 @@ export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
                 <div>
                   <h2 style={{ fontSize: "1.06rem" }}>{coop.name}</h2>
                   <div className="row-meta">
-                    {coop.barangay} · {coop.memberCount} member farmers
+                    {coop.barangay} - {coop.memberCount} member farmers
                   </div>
                 </div>
                 <span className="badge badge-green">
@@ -77,7 +77,7 @@ export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
               </div>
 
               <div className="row-meta" style={{ marginBottom: "0.75rem" }}>
-                Delivery schedule: <strong>{(coop.deliveryDays || []).join(", ")}</strong> ({coop.deliveryWindow}) · <strong>{coop.reliabilityScore}%</strong> on-time rate
+                Delivery schedule: <strong>{(coop.deliveryDays || []).join(", ")}</strong> ({coop.deliveryWindow}) - <strong>{coop.reliabilityScore}%</strong> on-time rate
               </div>
 
               <div className="table-wrap">

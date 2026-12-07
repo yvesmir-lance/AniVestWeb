@@ -9,7 +9,7 @@ export function OfficialReceiptModal({ order, onClose }) {
         <div className="modal-head">
           <div>
             <p className="page-eyebrow">Sagip Saka Direct Procurement Record</p>
-            <h2 id="receipt-modal-title">Official Receipt · {order.receiptNo}</h2>
+            <h2 id="receipt-modal-title">Official Receipt - {order.receiptNo}</h2>
           </div>
           <button type="button" className="btn-secondary no-print" onClick={onClose} aria-label="Close receipt">
             <X size={16} />
@@ -37,7 +37,7 @@ export function OfficialReceiptModal({ order, onClose }) {
             <div>
               <span className="row-meta">Order Reference &amp; Delivery</span>
               <div style={{ fontWeight: 700 }}>
-                {order.id} · {order.deliveredAt}
+                {order.id} - {order.deliveredAt}
               </div>
             </div>
           </div>

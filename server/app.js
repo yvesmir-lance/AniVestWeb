@@ -13,7 +13,6 @@ import {
   getSessionUser,
   requireAdmin,
   requireAuth,
-  sanitizeUser,
   setSessionCookie,
   signSessionToken,
 } from "./auth.js";
@@ -253,7 +252,7 @@ app.post("/api/cooperatives", requireAuth, requireAdmin, async (req, res, next) 
       barangay,
       accreditationNo,
       memberCount = 40,
-      deliveryWindow = "6:00 – 7:30 AM",
+      deliveryWindow = "6:00-7:30 AM",
       status = "Accredited",
       notes = "Onboarded via AniVest Admin Portal.",
     } = req.body || {};
@@ -348,6 +347,12 @@ app.post("/api/requests", requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: "Select at least one produce item with quantity > 0." });
     }
 
+    const knownIds = new Set(PRODUCE_CATALOG.map((p) => p.id));
+    const invalid = validItems.find((i) => !knownIds.has(i.produceId));
+    if (invalid) {
+      return res.status(400).json({ error: "Invalid produce item in request." });
+    }
+
     const enrichedItems = validItems.map((item) => {
       const ref = PRODUCE_CATALOG.find((p) => p.id === item.produceId);
       return {
@@ -362,11 +367,9 @@ app.post("/api/requests", requireAuth, async (req, res, next) => {
       return sum + (ref ? ref.benchmarkWholesale : 70) * item.qtyKg;
     }, 0);
 
-    const accreditedCoops = (
-      await query("SELECT * FROM cooperatives WHERE status = 'Accredited'")
-    ).map(formatCoop);
+    const accreditedCoops = (await query("SELECT * FROM cooperatives WHERE status = 'Accredited'")).map(formatCoop);
 
-    const reqId = `REQ-2026-${String(Date.now()).slice(-4)}`;
+    const reqId = `REQ-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
 
     const quotes = accreditedCoops
       .map((coop, idx) => {
@@ -393,7 +396,7 @@ app.post("/api/requests", requireAuth, async (req, res, next) => {
           coopName: coop.name,
           accreditationNo: coop.accreditationNo,
           fulfillmentPct,
-          deliverySlot: `${coop.deliveryDays[0] || "Mon"} ${coop.deliveryWindow.split("–")[0].trim()}`,
+          deliverySlot: `${coop.deliveryDays[0] || "Mon"} ${(coop.deliveryWindow.match(/^\d{1,2}:\d{2}/) || [coop.deliveryWindow])[0]}`,
           totalPhp,
           wholesaleBenchmarkPhp,
           note:
@@ -414,7 +417,7 @@ app.post("/api/requests", requireAuth, async (req, res, next) => {
         reqId,
         req.user.id,
         String(title || "Weekly Institutional Produce Order").trim(),
-        String(deliveryWindow || "Mon · 6:00 – 7:30 AM"),
+        String(deliveryWindow || "Mon 6:00-7:30 AM"),
         String(grade),
         status,
         String(notes).trim(),
@@ -453,7 +456,7 @@ app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
     if (!quote) return res.status(400).json({ error: "Selected quote not found." });
 
     const buyerRows = await query("SELECT org_name FROM users WHERE id = $1 LIMIT 1", [reqRow.user_id]);
-    const buyerName = buyerRows[0]?.org_name || req.user.org_name;
+    const buyerName = buyerRows[0].org_name || req.user.org_name;
 
     const coopRows = await query("SELECT * FROM cooperatives WHERE id = $1 LIMIT 1", [quote.coopId]);
     const coop = coopRows[0] ? formatCoop(coopRows[0]) : null;
@@ -463,7 +466,7 @@ app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
     const savingsPhp = Math.max(0, Number(quote.wholesaleBenchmarkPhp || 0) - Number(quote.totalPhp));
 
     const orderItems = reqItems.map((item) => {
-      const catEntry = coop?.catalog.find((c) => c.produceId === item.produceId);
+      const catEntry = coop.catalog.find((c) => c.produceId === item.produceId);
       const ref = PRODUCE_CATALOG.find((p) => p.id === item.produceId);
       return {
         name: item.name,
@@ -472,7 +475,7 @@ app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
       };
     });
 
-    const orderId = `ANV-2026-${String(Date.now()).slice(-4)}`;
+    const orderId = `ANV-${new Date().getFullYear()}-${String(Date.now()).slice(-6)}`;
     const insertedOrder = await query(
       `INSERT INTO orders (id, user_id, buyer_name, coop_id, coop_name, accreditation_no, delivery_window, stage, total_kg, total_php, savings_php, receipt_no, receipt_status, items, delivered_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'Confirmed', $8, $9, $10, 'Pending Delivery', 'Draft OR Prepared', $11::jsonb, $12)
@@ -546,11 +549,11 @@ app.patch("/api/orders/:id/advance", requireAuth, async (req, res, next) => {
     const isNowDelivered = nextStage === "Delivered";
     const receiptNo =
       isNowDelivered && order.receipt_no === "Pending Delivery"
-        ? `OR-2026-${String(Math.floor(10000 + Math.random() * 89999))}`
+        ? `OR-${new Date().getFullYear()}-${String(Math.floor(10000 + Math.random() * 89999))}`
         : order.receipt_no;
     const receiptStatus = isNowDelivered ? "Audit Ready" : order.receipt_status;
     const deliveredAt = isNowDelivered
-      ? `Delivered · ${new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`
+      ? `Delivered - ${new Date().toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}`
       : order.delivered_at;
 
     const updated = await query(
@@ -654,8 +657,17 @@ app.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, ne
     const userId = Number(req.params.id);
     const { status, role } = req.body || {};
 
+    if (status && !["Verified", "Pending Verification", "Suspended"].includes(status)) {
+      return res.status(400).json({ error: "Invalid user status." });
+    }
+    if (role && !["user", "admin"].includes(role)) {
+      return res.status(400).json({ error: "Invalid role." });
+    }
     if (userId === req.user.id && status === "Suspended") {
       return res.status(400).json({ error: "You cannot suspend your own active admin account." });
+    }
+    if (userId === req.user.id && role && role !== "admin") {
+      return res.status(400).json({ error: "You cannot demote your own admin account." });
     }
 
     const rows = await query(
@@ -668,7 +680,7 @@ app.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, ne
     );
     if (!rows[0]) return res.status(404).json({ error: "User not found." });
 
-    await logAudit(req.user.org_name, `Updated ${rows[0].email} (${rows[0].status})`, "admin");
+    await logAudit(req.user.org_name, `Updated ${rows[0].email} (${rows[0].role}, ${rows[0].status})`, "admin");
     res.json({ user: rows[0] });
   } catch (err) {
     next(err);

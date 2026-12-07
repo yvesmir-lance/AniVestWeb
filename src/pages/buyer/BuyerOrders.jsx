@@ -22,7 +22,7 @@ export function BuyerOrders() {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Step 3 · Fulfillment &amp; Audit Records</p>
+          <p className="page-eyebrow">Step 3 - Fulfillment &amp; Audit Records</p>
           <h1>Orders &amp; Official Receipts</h1>
           <p className="page-subtitle">
             Follow each bulk delivery from harvest packing to your receiving bay and download Sagip Saka official receipts.
@@ -38,10 +38,10 @@ export function BuyerOrders() {
               <div className="card-head" style={{ flexWrap: "wrap" }}>
                 <div>
                   <div className="row-title" style={{ fontSize: "1.06rem" }}>
-                    {order.id} · {order.coopName}
+                    {order.id} - {order.coopName}
                   </div>
                   <div className="row-meta">
-                    Ordered {order.orderedDate} · {order.totalKg} kg ·{" "}
+                    Ordered {order.orderedDate} - {order.totalKg} kg -{" "}
                     <strong style={{ color: "var(--forest-950)" }}>₱{Number(order.totalPhp).toLocaleString()}</strong> (saved ₱
                     {Number(order.savingsPhp).toLocaleString()} vs wholesale)
                   </div>
@@ -58,7 +58,7 @@ export function BuyerOrders() {
               <div className="catalog-chips">
                 {(order.items || []).map((item) => (
                   <span key={item.name} className="catalog-chip">
-                    {item.name} · {item.qtyKg} kg @ ₱{item.unitPrice}/kg
+                    {item.name} - {item.qtyKg} kg @ ₱{item.unitPrice}/kg
                   </span>
                 ))}
               </div>
@@ -76,7 +76,7 @@ export function BuyerOrders() {
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginTop: "1rem", paddingTop: "0.85rem", borderTop: "1px solid var(--line)" }}>
                 <span className="row-meta">
-                  Status: {order.deliveredAt} · Receipt: {order.receiptStatus}
+                  Status: {order.deliveredAt} - Receipt: {order.receiptStatus}
                 </span>
                 <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
                   {order.stage === "In Transit" && (

@@ -12,7 +12,7 @@ export function AdminCooperatives() {
     barangay: "",
     accreditationNo: "",
     memberCount: 40,
-    deliveryWindow: "6:00 – 7:30 AM",
+    deliveryWindow: "6:00-7:30 AM",
     status: "Accredited",
   });
 
@@ -24,7 +24,7 @@ export function AdminCooperatives() {
     setBusy("add");
     try {
       await addCooperative(form);
-      setForm({ name: "", barangay: "", accreditationNo: "", memberCount: 40, deliveryWindow: "6:00 – 7:30 AM", status: "Accredited" });
+      setForm({ name: "", barangay: "", accreditationNo: "", memberCount: 40, deliveryWindow: "6:00-7:30 AM", status: "Accredited" });
       setShowAddModal(false);
     } finally {
       setBusy("");
@@ -40,7 +40,7 @@ export function AdminCooperatives() {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Admin Side · Supplier Accreditation</p>
+          <p className="page-eyebrow">Admin Side - Supplier Accreditation</p>
           <h1>Cooperatives &amp; Verification</h1>
           <p className="page-subtitle">
             Approve DA-accredited cooperatives to make them immediately visible and quotable to buyer accounts.
@@ -67,7 +67,7 @@ export function AdminCooperatives() {
               <div>
                 <div className="row-title" style={{ fontSize: "1.06rem" }}>{coop.name}</div>
                 <div className="row-meta">
-                  {coop.barangay} · {coop.memberCount} farmers · {coop.accreditationNo} · Window: {coop.deliveryWindow}
+                  {coop.barangay} - {coop.memberCount} farmers - {coop.accreditationNo} - Window: {coop.deliveryWindow}
                 </div>
               </div>
               <span className={`badge ${coop.status === "Accredited" ? "badge-green" : coop.status === "Pending Review" ? "badge-amber" : "badge-red"}`}>

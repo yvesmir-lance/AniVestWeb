@@ -92,7 +92,7 @@ export async function getSessionUser(req) {
   const cookies = parseCookies(req.headers.cookie || "");
   const token = cookies[COOKIE_NAME];
   const decoded = verifySessionToken(token);
-  if (!decoded?.userId) return null;
+  if (!decoded.userId) return null;
 
   const rows = await query(
     `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at

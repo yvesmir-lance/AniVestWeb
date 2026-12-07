@@ -21,7 +21,7 @@ export function AdminOrders() {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Admin Side · Dispatch &amp; Compliance</p>
+          <p className="page-eyebrow">Admin Side - Dispatch &amp; Compliance</p>
           <h1>Order &amp; Delivery Operations</h1>
           <p className="page-subtitle">
             Advance active deliveries across all institutional buyers and automatically issue audit-ready official receipts upon completion.
@@ -45,10 +45,10 @@ export function AdminOrders() {
               <div className="card-head" style={{ flexWrap: "wrap" }}>
                 <div>
                   <div className="row-title" style={{ fontSize: "1.04rem" }}>
-                    {order.id} · {order.buyerName}
+                    {order.id} - {order.buyerName}
                   </div>
                   <div className="row-meta">
-                    Supplier: <strong>{order.coopName}</strong> ({order.accreditationNo}) · {order.totalKg} kg · <strong>₱{Number(order.totalPhp).toLocaleString()}</strong>
+                    Supplier: <strong>{order.coopName}</strong> ({order.accreditationNo}) - {order.totalKg} kg - <strong>₱{Number(order.totalPhp).toLocaleString()}</strong>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
@@ -62,7 +62,7 @@ export function AdminOrders() {
 
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginTop: "0.5rem" }}>
                 <span className="row-meta">
-                  Window: {order.deliveryWindow} · Status: {order.deliveredAt} · Compliance: {order.receiptStatus}
+                  Window: {order.deliveryWindow} - Status: {order.deliveredAt} - Compliance: {order.receiptStatus}
                 </span>
 
                 <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
