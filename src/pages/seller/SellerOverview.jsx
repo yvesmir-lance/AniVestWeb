@@ -1,5 +1,6 @@
-import { ArrowRight, CheckCircle2, Sprout, TrendingUp, Truck, Wheat } from "lucide-react";
+import { ArrowRight, CheckCircle2, Pencil, Sprout, TrendingUp, Truck, Wheat } from "lucide-react";
 import { ORDER_STAGES, PRODUCE_CATALOG } from "../../data/seedData";
+import { produceVisual } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function SellerOverview({ onNavigate }) {
@@ -156,19 +157,45 @@ export function SellerOverview({ onNavigate }) {
       </div>
 
       <section className="card" style={{ marginTop: "1.2rem" }}>
-        <div className="card-head">
-          <h2>Live Catalog Snapshot</h2>
+        <div className="section-head">
+          <div>
+            <p className="page-eyebrow">Your storefront</p>
+            <h2>Live product listing</h2>
+          </div>
           <button type="button" className="btn-secondary" onClick={() => onNavigate("catalog")}>
             <Wheat size={14} /> Edit prices &amp; stock
           </button>
         </div>
-        <div className="catalog-chips">
-          {catalog.map((entry) => (
-            <span key={entry.produceId} className="catalog-chip catalog-chip-seller">
-              <strong>{nameFor(entry.produceId)}</strong> - {"\u20B1"}{entry.pricePerKg}/kg - {entry.availableKg} kg
-            </span>
-          ))}
-          {catalog.length === 0 && <span className="row-meta">No produce listed yet. Add your first harvest line.</span>}
+        <div className="product-grid seller-preview-grid">
+          {catalog.map((entry) => {
+            const product = PRODUCE_CATALOG.find((p) => p.id === entry.produceId);
+            const visual = produceVisual(entry.produceId);
+            return (
+              <article key={entry.produceId} className="product-card">
+                <div className={`product-media tone-${visual.tone}`}>
+                  <span className="product-emoji" aria-hidden="true">{visual.emoji}</span>
+                  <span className="product-badge">{entry.grade}</span>
+                </div>
+                <div className="product-body">
+                  <span className="product-cat">{product?.category}</span>
+                  <h3 className="product-name">{nameFor(entry.produceId)}</h3>
+                  <div className="product-meta">
+                    <div className="product-price">
+                      <strong>{"\u20B1"}{entry.pricePerKg}</strong>
+                      <span>/kg</span>
+                    </div>
+                    <span className="product-stock">{entry.availableKg} kg</span>
+                  </div>
+                  <button type="button" className="btn-secondary product-add" onClick={() => onNavigate("catalog")}>
+                    <Pencil size={14} /> Edit listing
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+          {catalog.length === 0 && (
+            <p className="row-meta">No produce listed yet. Add your first harvest line in Products.</p>
+          )}
         </div>
       </section>
     </div>

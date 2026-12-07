@@ -8,7 +8,9 @@ import {
   PackageCheck,
   RefreshCw,
   ShieldCheck,
+  ShoppingBasket,
   Sprout,
+  Store,
   TrendingUp,
   Truck,
   UserCircle2,
@@ -17,6 +19,7 @@ import {
 import { AniVestProvider, useAniVest } from "./context/AniVestContext";
 import { AuthScreen } from "./pages/AuthScreen";
 import { NewRequestModal } from "./components/NewRequestModal";
+import { BasketBar } from "./components/BasketBar";
 import { BuyerOverview } from "./pages/buyer/BuyerOverview";
 import { BuyerRequests } from "./pages/buyer/BuyerRequests";
 import { BuyerDirectory } from "./pages/buyer/BuyerDirectory";
@@ -56,10 +59,17 @@ function AniVestWorkspace() {
   const [buyerTab, setBuyerTab] = useState("overview");
   const [adminTab, setAdminTab] = useState("overview");
   const [sellerTab, setSellerTab] = useState("overview");
-  const [requestModal, setRequestModal] = useState({ open: false, produceId: null });
+  const [requestModal, setRequestModal] = useState({ open: false, produceId: null, quantities: null });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [cart, setCart] = useState({});
   const profileRef = useRef(null);
+  const hasCart = Object.values(cart).some((qty) => Number(qty) > 0);
+
+  useEffect(() => {
+    document.body.classList.toggle("has-basket", hasCart);
+    return () => document.body.classList.remove("has-basket");
+  }, [hasCart]);
 
   useEffect(() => {
     const media = window.matchMedia("(min-width: 901px)");
@@ -119,11 +129,28 @@ function AniVestWorkspace() {
     .toUpperCase();
 
   const buyerNav = [
-    { id: "overview", label: "Overview", icon: LayoutDashboard },
-    { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
-    { id: "directory", label: "Co-op Directory", icon: Sprout, count: cooperatives.length },
-    { id: "orders", label: "Orders & Receipts", icon: PackageCheck, count: orders.length },
+    { id: "overview", label: "Shop", icon: Store },
+    { id: "requests", label: "Basket & Quotes", icon: ShoppingBasket, count: requests.length },
+    { id: "directory", label: "Co-ops", icon: Sprout, count: cooperatives.length },
+    { id: "orders", label: "My Orders", icon: PackageCheck, count: orders.length },
   ];
+
+  const addToCart = (produceId, qty = 50) =>
+    setCart((prev) => ({
+      ...prev,
+      [produceId]: Math.min(2000, Number(prev[produceId] || 0) + qty),
+    }));
+
+  const setCartQty = (produceId, qty) =>
+    setCart((prev) => {
+      const next = { ...prev };
+      const value = Math.max(0, Math.min(2000, Number(qty) || 0));
+      if (value <= 0) delete next[produceId];
+      else next[produceId] = value;
+      return next;
+    });
+
+  const clearCart = () => setCart({});
 
   const adminPendingQueue =
     cooperatives.filter((c) => c.status === "Pending Review").length +
@@ -138,10 +165,10 @@ function AniVestWorkspace() {
   ];
 
   const sellerNav = [
-    { id: "overview", label: "Harvest Dashboard", icon: LayoutDashboard },
-    { id: "catalog", label: "My Catalog", icon: Wheat, count: (cooperatives[0]?.catalog || []).length || null },
+    { id: "overview", label: "Storefront", icon: Store },
+    { id: "catalog", label: "Products", icon: Wheat, count: (cooperatives[0]?.catalog || []).length || null },
     { id: "demand", label: "Buyer Demand", icon: TrendingUp, count: requests.length || null },
-    { id: "orders", label: "Dispatch & Orders", icon: Truck, count: orders.length || null },
+    { id: "orders", label: "Orders", icon: Truck, count: orders.length || null },
   ];
 
   const navItems = isAdmin ? adminNav : isSeller ? sellerNav : buyerNav;
@@ -303,18 +330,21 @@ function AniVestWorkspace() {
           {!isAdmin && !isSeller && buyerTab === "overview" && (
             <BuyerOverview
               onNavigate={setBuyerTab}
-              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
+              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null, quantities: null })}
+              cart={cart}
+              onAddToCart={addToCart}
+              onSetCartQty={setCartQty}
             />
           )}
           {!isAdmin && !isSeller && buyerTab === "requests" && (
             <BuyerRequests
               onNavigate={setBuyerTab}
-              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
+              onOpenNewRequest={() => setRequestModal({ open: true, produceId: null, quantities: null })}
             />
           )}
           {!isAdmin && !isSeller && buyerTab === "directory" && (
             <BuyerDirectory
-              onOpenNewRequestWithProduce={(produceId) => setRequestModal({ open: true, produceId })}
+              onOpenNewRequestWithProduce={(produceId) => setRequestModal({ open: true, produceId, quantities: null })}
             />
           )}
           {!isAdmin && !isSeller && buyerTab === "orders" && <BuyerOrders />}
@@ -337,13 +367,23 @@ function AniVestWorkspace() {
       </div>
 
       {!isAdmin && !isSeller && (
+        <BasketBar
+          cart={cart}
+          onClear={clearCart}
+          onReview={() => setRequestModal({ open: true, produceId: null, quantities: cart })}
+        />
+      )}
+
+      {!isAdmin && !isSeller && (
         <NewRequestModal
-          key={`${requestModal.open}-${requestModal.produceId || "default"}`}
+          key={`${requestModal.open}-${requestModal.produceId || "default"}-${JSON.stringify(requestModal.quantities || {})}`}
           isOpen={requestModal.open}
           initialProduceId={requestModal.produceId}
-          onClose={() => setRequestModal({ open: false, produceId: null })}
+          initialQuantities={requestModal.quantities}
+          onClose={() => setRequestModal({ open: false, produceId: null, quantities: null })}
           onCreated={() => {
-            setRequestModal({ open: false, produceId: null });
+            setRequestModal({ open: false, produceId: null, quantities: null });
+            clearCart();
             setBuyerTab("requests");
           }}
         />

@@ -1,5 +1,6 @@
 import { ArrowRight, ClipboardList, Sprout, TrendingUp } from "lucide-react";
 import { PRODUCE_CATALOG } from "../../data/seedData";
+import { produceVisual } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function SellerDemand({ onNavigate }) {
@@ -60,8 +61,10 @@ export function SellerDemand({ onNavigate }) {
                 <div className="catalog-chips" style={{ marginBottom: "0.9rem" }}>
                   {(req.items || []).map((item) => {
                     const mine = priceFor(item.produceId) !== undefined;
+                    const visual = produceVisual(item.produceId);
                     return (
                       <span key={item.produceId} className={`catalog-chip ${mine ? "catalog-chip-seller" : ""}`}>
+                        <span className={`thumb tone-${visual.tone}`} aria-hidden="true">{visual.emoji}</span>
                         <strong>{item.name || nameFor(item.produceId)}</strong> - {item.qtyKg} kg
                         {mine ? ` - your rate ${"\u20B1"}${priceFor(item.produceId)}/kg` : ""}
                       </span>

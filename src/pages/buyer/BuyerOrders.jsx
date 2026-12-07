@@ -1,13 +1,28 @@
 import { useState } from "react";
 import { CheckCircle2, FileText, Truck } from "lucide-react";
 import { ORDER_STAGES } from "../../data/seedData";
+import { visualForItem } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
+
+const FILTERS = [
+  { id: "all", label: "All orders" },
+  { id: "active", label: "In progress" },
+  { id: "delivered", label: "Delivered" },
+];
 
 export function BuyerOrders() {
   const { orders, advanceOrderStage } = useAniVest();
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState(null);
   const [busy, setBusy] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const visible =
+    filter === "delivered"
+      ? orders.filter((o) => o.stage === "Delivered")
+      : filter === "active"
+        ? orders.filter((o) => o.stage !== "Delivered")
+        : orders;
 
   const confirmDelivery = async (id) => {
     setBusy(id);
@@ -30,8 +45,26 @@ export function BuyerOrders() {
         </div>
       </div>
 
+      <div className="order-status-tabs" role="tablist" aria-label="Order status filter">
+        {FILTERS.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.id}
+            className={`category-chip ${filter === f.id ? "is-active" : ""}`}
+            onClick={() => setFilter(f.id)}
+          >
+            {f.label}
+          </button>
+        ))}
+        <span className="section-count">
+          {visible.length} order{visible.length === 1 ? "" : "s"}
+        </span>
+      </div>
+
       <div className="stack-list">
-        {orders.map((order) => {
+        {visible.map((order) => {
           const currentIdx = ORDER_STAGES.indexOf(order.stage);
           return (
             <article key={order.id} className="card">
@@ -56,11 +89,15 @@ export function BuyerOrders() {
               </div>
 
               <div className="catalog-chips">
-                {(order.items || []).map((item) => (
-                  <span key={item.name} className="catalog-chip">
-                    {item.name} - {item.qtyKg} kg @ ₱{item.unitPrice}/kg
-                  </span>
-                ))}
+                {(order.items || []).map((item) => {
+                  const visual = visualForItem(item);
+                  return (
+                    <span key={item.name} className="catalog-chip">
+                      <span className={`thumb tone-${visual.tone}`} aria-hidden="true">{visual.emoji}</span>
+                      {item.name} - {item.qtyKg} kg @ ₱{item.unitPrice}/kg
+                    </span>
+                  );
+                })}
               </div>
 
               <div className="stage-track" aria-label="Delivery progress">
@@ -94,8 +131,12 @@ export function BuyerOrders() {
             </article>
           );
         })}
-        {orders.length === 0 && (
-          <div className="card"><p className="row-meta">No orders yet. Confirm a cooperative quote to create your first tracked order.</p></div>
+        {visible.length === 0 && (
+          <div className="card"><p className="row-meta">
+            {orders.length === 0
+              ? "No orders yet. Confirm a cooperative quote to create your first tracked order."
+              : "No orders match this status filter."}
+          </p></div>
         )}
       </div>
 

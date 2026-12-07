@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowRight, CheckCircle2, FileText, Truck } from "lucide-react";
 import { ORDER_STAGES } from "../../data/seedData";
+import { visualForItem } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
 
@@ -56,12 +57,17 @@ export function SellerOrders() {
           return (
             <article key={order.id} className="card">
               <div className="card-head" style={{ flexWrap: "wrap" }}>
-                <div>
-                  <div className="row-title" style={{ fontSize: "1.04rem" }}>
-                    {order.id} - {order.buyerName}
-                  </div>
-                  <div className="row-meta">
-                    {order.totalKg} kg - {"\u20B1"}{Number(order.totalPhp).toLocaleString()} - Window: {order.deliveryWindow}
+                <div className="order-buyer">
+                  <span className="order-avatar" aria-hidden="true">
+                    {(order.buyerName || "?").slice(0, 2).toUpperCase()}
+                  </span>
+                  <div>
+                    <div className="row-title" style={{ fontSize: "1.04rem" }}>
+                      {order.id} - {order.buyerName}
+                    </div>
+                    <div className="row-meta">
+                      {order.totalKg} kg - {"\u20B1"}{Number(order.totalPhp).toLocaleString()} - Window: {order.deliveryWindow}
+                    </div>
                   </div>
                 </div>
                 <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
@@ -74,11 +80,15 @@ export function SellerOrders() {
               </div>
 
               <div className="catalog-chips">
-                {(order.items || []).map((item) => (
-                  <span key={item.name} className="catalog-chip catalog-chip-seller">
-                    {item.name} - {item.qtyKg} kg @ {"\u20B1"}{item.unitPrice}/kg
-                  </span>
-                ))}
+                {(order.items || []).map((item) => {
+                  const visual = visualForItem(item);
+                  return (
+                    <span key={item.name} className="catalog-chip catalog-chip-seller">
+                      <span className={`thumb tone-${visual.tone}`} aria-hidden="true">{visual.emoji}</span>
+                      {item.name} - {item.qtyKg} kg @ {"\u20B1"}{item.unitPrice}/kg
+                    </span>
+                  );
+                })}
               </div>
 
               <div className="stage-track" aria-label="Delivery progress">

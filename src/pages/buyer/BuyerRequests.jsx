@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Plus, ShieldCheck, X } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
+import { visualForItem } from "../../data/produceVisuals";
 
 export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
   const { requests, confirmQuote, cancelRequest } = useAniVest();
@@ -68,11 +69,15 @@ export function BuyerRequests({ onOpenNewRequest, onNavigate }) {
                 </div>
 
                 <div className="catalog-chips" style={{ marginBottom: "1rem" }}>
-                  {req.items.map((item) => (
-                    <span key={item.produceId} className="catalog-chip">
-                      <strong>{item.name}</strong> - {item.qtyKg} kg
-                    </span>
-                  ))}
+                  {req.items.map((item) => {
+                    const visual = visualForItem(item);
+                    return (
+                      <span key={item.produceId} className="catalog-chip">
+                        <span className={`thumb tone-${visual.tone}`} aria-hidden="true">{visual.emoji}</span>
+                        <strong>{item.name}</strong> - {item.qtyKg} kg
+                      </span>
+                    );
+                  })}
                 </div>
 
                 <div className="stack-list">

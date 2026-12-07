@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 import { PRODUCE_CATALOG } from "../../data/seedData";
+import { produceVisual } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -99,48 +100,66 @@ export function SellerCatalog() {
 
       <form onSubmit={save}>
         <section className="card" style={{ marginBottom: "1.2rem" }}>
-          <div className="card-head">
-            <h2>Produce Lines</h2>
-            <span className="badge badge-lime">{rows.length} items</span>
+          <div className="section-head">
+            <div>
+              <p className="page-eyebrow">Storefront products</p>
+              <h2>Your produce listings</h2>
+            </div>
+            <span className="badge badge-lime">{rows.length} live</span>
           </div>
 
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Produce</th>
-                  <th>Price / kg</th>
-                  <th>Available kg</th>
-                  <th>Grade</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.produceId}>
-                    <td><strong>{nameFor(row.produceId)}</strong></td>
-                    <td>
-                      <input
-                        type="number"
-                        min="1"
-                        className="input input-compact"
-                        value={row.pricePerKg}
-                        onChange={(e) => updateRow(row.produceId, "pricePerKg", e.target.value)}
-                        aria-label={`${nameFor(row.produceId)} price per kg`}
-                      />
-                    </td>
-                    <td>
-                      <input
-                        type="number"
-                        min="0"
-                        step="5"
-                        className="input input-compact"
-                        value={row.availableKg}
-                        onChange={(e) => updateRow(row.produceId, "availableKg", e.target.value)}
-                        aria-label={`${nameFor(row.produceId)} available kg`}
-                      />
-                    </td>
-                    <td>
+          <div className="seller-products">
+            {rows.map((row) => {
+              const product = PRODUCE_CATALOG.find((p) => p.id === row.produceId);
+              const visual = produceVisual(row.produceId);
+              return (
+                <article key={row.produceId} className="seller-product-card">
+                  <div className={`sp-media tone-${visual.tone}`}>
+                    <span className="product-emoji" aria-hidden="true">{visual.emoji}</span>
+                    <span className="product-badge">{row.grade}</span>
+                  </div>
+                  <div className="sp-body">
+                    <div className="sp-top">
+                      <div>
+                        <span className="product-cat">{product?.category}</span>
+                        <h3 className="product-name">{nameFor(row.produceId)}</h3>
+                      </div>
+                      <button
+                        type="button"
+                        className="btn-danger-outline btn-icon"
+                        onClick={() => removeRow(row.produceId)}
+                        aria-label={`Remove ${nameFor(row.produceId)}`}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <div className="sp-fields">
+                      <label className="sp-field">
+                        <span>Price / kg</span>
+                        <input
+                          type="number"
+                          min="1"
+                          className="input input-compact"
+                          value={row.pricePerKg}
+                          onChange={(e) => updateRow(row.produceId, "pricePerKg", e.target.value)}
+                          aria-label={`${nameFor(row.produceId)} price per kg`}
+                        />
+                      </label>
+                      <label className="sp-field">
+                        <span>Available kg</span>
+                        <input
+                          type="number"
+                          min="0"
+                          step="5"
+                          className="input input-compact"
+                          value={row.availableKg}
+                          onChange={(e) => updateRow(row.produceId, "availableKg", e.target.value)}
+                          aria-label={`${nameFor(row.produceId)} available kg`}
+                        />
+                      </label>
+                    </div>
+                    <label className="sp-field">
+                      <span>Grade</span>
                       <select
                         className="select select-compact"
                         value={row.grade}
@@ -150,31 +169,26 @@ export function SellerCatalog() {
                         <option>Grade A</option>
                         <option>Grade B</option>
                       </select>
-                    </td>
-                    <td style={{ textAlign: "right" }}>
-                      <button type="button" className="btn-danger-outline btn-icon" onClick={() => removeRow(row.produceId)} aria-label={`Remove ${nameFor(row.produceId)}`}>
-                        <Trash2 size={14} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-                {rows.length === 0 && (
-                  <tr><td colSpan="5" className="row-meta">No produce listed yet. Add your first item below.</td></tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                    </label>
+                  </div>
+                </article>
+              );
+            })}
 
-          <div className="catalog-add-bar">
-            <select className="select" value={addId} onChange={(e) => setAddId(e.target.value)} aria-label="Choose produce to add">
-              <option value="">Add produce line...</option>
-              {availableProduce.map((p) => (
-                <option key={p.id} value={p.id}>{p.name} (avg {p.farmgateAvg}/kg)</option>
-              ))}
-            </select>
-            <button type="button" className="btn-secondary" onClick={addRow} disabled={!addId}>
-              <Plus size={15} /> Add line
-            </button>
+            <div className="seller-add-card">
+              <span className="seller-add-icon"><Plus size={22} /></span>
+              <strong>Add a product</strong>
+              <p className="row-meta">List a new produce line at your farmgate rate.</p>
+              <select className="select" value={addId} onChange={(e) => setAddId(e.target.value)} aria-label="Choose produce to add">
+                <option value="">Choose produce...</option>
+                {availableProduce.map((p) => (
+                  <option key={p.id} value={p.id}>{p.name} (avg ₱{p.farmgateAvg}/kg)</option>
+                ))}
+              </select>
+              <button type="button" className="btn-secondary" onClick={addRow} disabled={!addId}>
+                <Plus size={15} /> Add line
+              </button>
+            </div>
           </div>
         </section>
 

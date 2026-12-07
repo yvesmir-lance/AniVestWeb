@@ -3,13 +3,17 @@ import { Plus, X } from "lucide-react";
 import { PRODUCE_CATALOG } from "../data/seedData";
 import { useAniVest } from "../context/AniVestContext";
 
-export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId = null }) {
+export function NewRequestModal({ isOpen, onClose, onCreated, initialProduceId = null, initialQuantities = null }) {
   const { createWeeklyRequest } = useAniVest();
   const [title, setTitle] = useState("Weekly Institutional Produce Order");
   const [deliveryWindow, setDeliveryWindow] = useState("Mon 6:00-7:30 AM");
   const [grade, setGrade] = useState("Grade A");
   const [notes, setNotes] = useState("Standard crate packing with delivery weigh-in slip.");
   const [quantities, setQuantities] = useState(() => {
+    const preset = Object.entries(initialQuantities || {}).filter(([, qty]) => Number(qty) > 0);
+    if (preset.length > 0) {
+      return Object.fromEntries(preset.map(([id, qty]) => [id, Number(qty)]));
+    }
     const init = {};
     if (initialProduceId) init[initialProduceId] = 60;
     else {

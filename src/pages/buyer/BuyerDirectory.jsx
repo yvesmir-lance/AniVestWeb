@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Plus, Search, ShieldCheck } from "lucide-react";
+import { ArrowRight, MapPin, Plus, Search, ShieldCheck, Truck } from "lucide-react";
 import { PRODUCE_CATALOG } from "../../data/seedData";
+import { produceVisual } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
@@ -25,99 +26,115 @@ export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
     <div>
       <div className="page-header">
         <div>
-          <p className="page-eyebrow">Accredited Supplier Network</p>
-          <h1>Cooperative Directory</h1>
+          <p className="page-eyebrow">Accredited supplier network</p>
+          <h1>Co-op storefronts</h1>
           <p className="page-subtitle">
             Verified Zamboanga City cooperatives approved by AniVest Admin for direct Sagip Saka institutional sourcing.
           </p>
         </div>
       </div>
 
-      <div className="filter-bar">
-        <div style={{ position: "relative", flex: "1 1 260px", maxWidth: "360px" }}>
-          <Search size={15} style={{ position: "absolute", left: "0.75rem", top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }} />
+      <div className="filter-bar shop-toolbar">
+        <div className="shop-search filter-search">
+          <Search size={16} />
           <input
             type="search"
-            className="input"
-            style={{ width: "100%", paddingLeft: "2.15rem" }}
-            placeholder="Search co-op name, barangay, or produce..."
+            placeholder="Search co-op name, barangay, or produce"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search cooperatives"
           />
         </div>
 
-        <select className="select" aria-label="Filter by produce" value={produceFilter} onChange={(e) => setProduceFilter(e.target.value)}>
-          <option value="all">All produce items</option>
+        <div className="category-chips">
+          <button
+            type="button"
+            className={`category-chip ${produceFilter === "all" ? "is-active" : ""}`}
+            onClick={() => setProduceFilter("all")}
+          >
+            All produce
+          </button>
           {PRODUCE_CATALOG.map((p) => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+            <button
+              key={p.id}
+              type="button"
+              className={`category-chip ${produceFilter === p.id ? "is-active" : ""}`}
+              onClick={() => setProduceFilter(p.id)}
+            >
+              {produceVisual(p.id).emoji} {p.name}
+            </button>
           ))}
-        </select>
+        </div>
       </div>
 
       {filteredCoops.length === 0 ? (
-        <div className="card">
+        <div className="card empty-shop">
+          <Search size={26} />
           <div className="row-title">No matching accredited cooperatives</div>
-          <p className="row-meta">Try clearing the search filter or check back once pending co-ops are verified by an admin.</p>
+          <p className="row-meta">Try clearing the filter or check back once pending co-ops are verified by an admin.</p>
         </div>
       ) : (
-        <div className="coop-grid">
+        <div className="store-grid store-grid-wide">
           {filteredCoops.map((coop) => (
-            <article key={coop.id} className="card">
-              <div className="card-head" style={{ alignItems: "flex-start" }}>
+            <section key={coop.id} className="store-card">
+              <div className="store-top">
+                <span className="store-avatar">{coop.name.slice(0, 2).toUpperCase()}</span>
                 <div>
-                  <h2 style={{ fontSize: "1.06rem" }}>{coop.name}</h2>
-                  <div className="row-meta">
-                    {coop.barangay} - {coop.memberCount} member farmers
-                  </div>
+                  <strong>{coop.name}</strong>
+                  <span className="row-meta">
+                    <MapPin size={12} /> {coop.barangay} - {coop.memberCount} member farmers
+                  </span>
                 </div>
+              </div>
+
+              <div className="store-meta-row">
                 <span className="badge badge-green">
-                  <ShieldCheck size={13} />
+                  <ShieldCheck size={12} />
                   {coop.accreditationNo}
                 </span>
+                <span className="badge badge-amber">
+                  <Truck size={12} />
+                  {(coop.deliveryDays || []).join(", ")}
+                </span>
+                <span className="row-meta">{coop.reliabilityScore}% on-time</span>
               </div>
 
-              <div className="row-meta" style={{ marginBottom: "0.75rem" }}>
-                Delivery schedule: <strong>{(coop.deliveryDays || []).join(", ")}</strong> ({coop.deliveryWindow}) - <strong>{coop.reliabilityScore}%</strong> on-time rate
+              <div className="store-catalog">
+                {(coop.catalog || []).map((entry) => {
+                  const prod = PRODUCE_CATALOG.find((p) => p.id === entry.produceId);
+                  const visual = produceVisual(entry.produceId);
+                  return (
+                    <div key={entry.produceId} className="store-item">
+                      <span className={`store-emoji tone-${visual.tone}`} aria-hidden="true">{visual.emoji}</span>
+                      <div className="store-item-body">
+                        <strong>{prod ? prod.name : entry.produceId}</strong>
+                        <span>₱{entry.pricePerKg}/kg - {entry.availableKg} kg available</span>
+                      </div>
+                      <button
+                        type="button"
+                        className="store-add"
+                        onClick={() => onOpenNewRequestWithProduce(entry.produceId)}
+                        aria-label={`Order ${prod ? prod.name : entry.produceId} from ${coop.name}`}
+                      >
+                        <Plus size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+                {(coop.catalog || []).length === 0 && <p className="row-meta">No products listed yet.</p>}
               </div>
 
-              <div className="table-wrap">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>Produce</th>
-                      <th>Stock</th>
-                      <th>Co-op Rate</th>
-                      <th></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(coop.catalog || []).map((entry) => {
-                      const prod = PRODUCE_CATALOG.find((p) => p.id === entry.produceId);
-                      return (
-                        <tr key={entry.produceId}>
-                          <td><strong>{prod ? prod.name : entry.produceId}</strong></td>
-                          <td>{entry.availableKg} kg</td>
-                          <td>₱{entry.pricePerKg}/kg</td>
-                          <td style={{ textAlign: "right" }}>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              style={{ padding: "0.28rem 0.65rem", fontSize: "0.74rem" }}
-                              onClick={() => onOpenNewRequestWithProduce(entry.produceId)}
-                            >
-                              <Plus size={12} />
-                              Order
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+              <div className="store-foot">
+                <span className="row-meta">Delivery window: {coop.deliveryWindow}</span>
+                <button
+                  type="button"
+                  className="store-link"
+                  onClick={() => onOpenNewRequestWithProduce((coop.catalog || [])[0]?.produceId || null)}
+                >
+                  Start order <ArrowRight size={14} />
+                </button>
               </div>
-
-              <p className="row-meta" style={{ marginTop: "0.75rem" }}>{coop.notes}</p>
-            </article>
+            </section>
           ))}
         </div>
       )}
