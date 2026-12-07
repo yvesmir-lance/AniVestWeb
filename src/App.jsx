@@ -4,6 +4,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   LogOut,
+  Menu,
   PackageCheck,
   RefreshCw,
   ShieldCheck,
@@ -57,7 +58,31 @@ function AniVestWorkspace() {
   const [sellerTab, setSellerTab] = useState("overview");
   const [requestModal, setRequestModal] = useState({ open: false, produceId: null });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const profileRef = useRef(null);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 901px)");
+    const onChange = (event) => {
+      if (event.matches) setSidebarOpen(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event) => {
+      if (event.key === "Escape") setSidebarOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (!profileMenuOpen) return undefined;
@@ -125,6 +150,15 @@ function AniVestWorkspace() {
     <div className={`app-shell ${roleClass}`}>
       <header className="topbar">
         <div className="topbar-left">
+          <button
+            type="button"
+            className="menu-toggle"
+            onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
+            aria-expanded={sidebarOpen}
+          >
+            <Menu size={18} />
+          </button>
           <div className="brand-lockup">
             <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
               <rect width="64" height="64" rx="16" fill="#d8f5b0" />
@@ -168,6 +202,7 @@ function AniVestWorkspace() {
                   role="menuitem"
                   onClick={() => {
                     setProfileMenuOpen(false);
+                    setSidebarOpen(false);
                     setActiveTab("profile");
                   }}
                 >
@@ -192,8 +227,10 @@ function AniVestWorkspace() {
         </div>
       </header>
 
+      <div className={`sidebar-backdrop ${sidebarOpen ? "is-open" : ""}`} onClick={() => setSidebarOpen(false)} aria-hidden="true" />
+
       <div className="workspace-body">
-        <aside className="sidebar">
+        <aside className={`sidebar ${sidebarOpen ? "is-open" : ""}`}>
           <div className="sidebar-section">
             <div className="sidebar-head">
               <span className="sidebar-head-dot" />
@@ -207,7 +244,10 @@ function AniVestWorkspace() {
                     key={item.id}
                     type="button"
                     className={`nav-item ${activeTab === item.id ? "is-active" : ""}`}
-                    onClick={() => setActiveTab(item.id)}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      setSidebarOpen(false);
+                    }}
                   >
                     <span className="nav-item-left">
                       <span className="nav-icon"><Icon size={16} /></span>

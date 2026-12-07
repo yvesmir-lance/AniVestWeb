@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle2, Clock, FileCheck2, ShieldCheck, TrendingUp } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function AdminOverview({ onNavigate }) {
@@ -28,22 +28,34 @@ export function AdminOverview({ onNavigate }) {
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Total Order Volume</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><TrendingUp size={17} /></span>
+            <div className="kpi-label">Total Order Volume</div>
+          </div>
           <div className="kpi-value">₱{totalVolumePhp.toLocaleString()}</div>
           <div className="kpi-hint">{totalVolumeKg.toLocaleString()} kg across {orders.length} orders</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Accredited Cooperatives</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><ShieldCheck size={17} /></span>
+            <div className="kpi-label">Accredited Cooperatives</div>
+          </div>
           <div className="kpi-value">{accreditedCount}</div>
           <div className="kpi-hint">{pendingCoops.length} pending verification</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Registered Accounts</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Building2 size={17} /></span>
+            <div className="kpi-label">Registered Accounts</div>
+          </div>
           <div className="kpi-value">{adminUsers.length}</div>
           <div className="kpi-hint">{pendingBuyers.length} buyer accounts awaiting approval</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Audit-Ready Receipts</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><FileCheck2 size={17} /></span>
+            <div className="kpi-label">Audit-Ready Receipts</div>
+          </div>
           <div className="kpi-value">{auditReadyCount}/{orders.length}</div>
           <div className="kpi-hint">Sagip Saka compliance archive</div>
         </div>

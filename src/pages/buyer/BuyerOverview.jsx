@@ -1,4 +1,4 @@
-import { ArrowRight, CheckCircle2, ClipboardList, Plus, Sprout, Truck } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardList, Plus, Sprout, TrendingUp, Truck } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
@@ -34,22 +34,34 @@ export function BuyerOverview({ onNavigate, onOpenNewRequest }) {
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Open Requests with Quotes</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><ClipboardList size={17} /></span>
+            <div className="kpi-label">Open Requests with Quotes</div>
+          </div>
           <div className="kpi-value">{requests.length}</div>
           <div className="kpi-hint">Ready to compare &amp; confirm</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Active Deliveries</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Truck size={17} /></span>
+            <div className="kpi-label">Active Deliveries</div>
+          </div>
           <div className="kpi-value">{inProgressOrders.length}</div>
           <div className="kpi-hint">{orders.length} total orders tracked</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Accredited Co-ops</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Sprout size={17} /></span>
+            <div className="kpi-label">Accredited Co-ops</div>
+          </div>
           <div className="kpi-value">{cooperatives.length}</div>
           <div className="kpi-hint">DA-verified Zamboanga suppliers</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Estimated Wholesale Savings</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><TrendingUp size={17} /></span>
+            <div className="kpi-label">Estimated Wholesale Savings</div>
+          </div>
           <div className="kpi-value">₱{totalSavings.toLocaleString()}</div>
           <div className="kpi-hint">Direct farmgate bulk pricing</div>
         </div>

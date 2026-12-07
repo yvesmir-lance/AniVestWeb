@@ -46,22 +46,34 @@ export function SellerOverview({ onNavigate }) {
 
       <div className="kpi-grid">
         <div className="kpi-card">
-          <div className="kpi-label">Active Dispatch</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Truck size={17} /></span>
+            <div className="kpi-label">Active Dispatch</div>
+          </div>
           <div className="kpi-value">{activeOrders.length}</div>
           <div className="kpi-hint">{committedKg.toLocaleString()} kg committed for delivery</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Revenue Booked</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><TrendingUp size={17} /></span>
+            <div className="kpi-label">Revenue Booked</div>
+          </div>
           <div className="kpi-value">{"\u20B1"}{revenue.toLocaleString()}</div>
           <div className="kpi-hint">Across {orders.length} confirmed orders</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Produce Lines</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Wheat size={17} /></span>
+            <div className="kpi-label">Produce Lines</div>
+          </div>
           <div className="kpi-value">{catalog.length}</div>
           <div className="kpi-hint">Listed in your live farmgate catalog</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Buyer Demand Signals</div>
+          <div className="kpi-card-top">
+            <span className="kpi-icon"><Sprout size={17} /></span>
+            <div className="kpi-label">Buyer Demand Signals</div>
+          </div>
           <div className="kpi-value">{demandCount}</div>
           <div className="kpi-hint">Requests matching your produce</div>
         </div>
