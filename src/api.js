@@ -48,6 +48,9 @@ export const api = {
   getOrders: () => request("/api/orders"),
   advanceOrder: (orderId) => request(`/api/orders/${encodeURIComponent(orderId)}/advance`, { method: "PATCH" }),
 
+  getSellerCoop: () => request("/api/seller/coop"),
+  updateSellerCoop: (payload) => request("/api/seller/coop", { method: "PATCH", body: JSON.stringify(payload) }),
+
   getAdminOverview: () => request("/api/admin/overview"),
   getAdminUsers: () => request("/api/admin/users"),
   createAdminUser: (payload) => request("/api/admin/users", { method: "POST", body: JSON.stringify(payload) }),

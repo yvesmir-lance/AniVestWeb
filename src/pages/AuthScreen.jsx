@@ -16,6 +16,8 @@ export function AuthScreen() {
     district: "Zamboanga City",
     contactPerson: "",
     phone: "",
+    barangay: "",
+    accreditationNo: "",
   });
 
   const onChange = (key) => (e) => setForm((p) => ({ ...p, [key]: e.target.value }));
@@ -27,6 +29,18 @@ export function AuthScreen() {
     try {
       if (mode === "login") {
         await login(form.email, form.password);
+      } else if (mode === "seller") {
+        await register({
+          email: form.email,
+          password: form.password,
+          orgName: form.orgName,
+          district: form.barangay,
+          barangay: form.barangay,
+          accreditationNo: form.accreditationNo,
+          contactPerson: form.contactPerson,
+          phone: form.phone,
+          accountType: "seller",
+        });
       } else {
         await register({
           email: form.email,
@@ -113,9 +127,11 @@ export function AuthScreen() {
             <strong>Demo accounts (first DB init):</strong>
             <span>Admin: admin@anivest.ph / AniVestAdmin2026!</span>
             <span>Buyer: buyer@zcmc.gov.ph / BuyerZcmc2026!</span>
+            <span>Seller: seller@anivest.ph / SellerUpland2026!</span>
             <div style={{ display: "flex", gap: "0.75rem", marginTop: "0.6rem", flexWrap: "wrap" }}>
               <button type="button" className="btn-link" onClick={() => { setMode("login"); setForm((p) => ({ ...p, email: "admin@anivest.ph", password: "AniVestAdmin2026!" })); }}>Use admin demo</button>
               <button type="button" className="btn-link" onClick={() => { setMode("login"); setForm((p) => ({ ...p, email: "buyer@zcmc.gov.ph", password: "BuyerZcmc2026!" })); }}>Use buyer demo</button>
+              <button type="button" className="btn-link" onClick={() => { setMode("login"); setForm((p) => ({ ...p, email: "seller@anivest.ph", password: "SellerUpland2026!" })); }}>Use seller demo</button>
             </div>
           </div>
         </section>
@@ -130,45 +146,75 @@ export function AuthScreen() {
               <LogIn size={15} /> Sign in
             </button>
             <button type="button" className={`auth-tab ${mode === "register" ? "is-active" : ""}`} onClick={() => setMode("register")}>
-              <UserPlus size={15} /> Create buyer account
+              <UserPlus size={15} /> Buyer
+            </button>
+            <button type="button" className={`auth-tab ${mode === "seller" ? "is-active" : ""}`} onClick={() => setMode("seller")}>
+              <Sprout size={15} /> Sell produce
             </button>
           </div>
 
           <div className="auth-card-head">
-            <p className="page-eyebrow">{mode === "login" ? "Welcome back" : "Institutional buyer registration"}</p>
-            <h2>{mode === "login" ? "Sign in to AniVest" : "Create your buyer account"}</h2>
+            <p className="page-eyebrow">
+              {mode === "login" ? "Welcome back" : mode === "seller" ? "Cooperative seller onboarding" : "Institutional buyer registration"}
+            </p>
+            <h2>
+              {mode === "login" ? "Sign in to AniVest" : mode === "seller" ? "Register your cooperative" : "Create your buyer account"}
+            </h2>
             <p className="row-meta">
               {mode === "login"
                 ? "Use your registered email and password."
-                : "Buyer accounts start as Pending Verification until approved by an AniVest admin."}
+                : mode === "seller"
+                  ? "Cooperative accounts and listings start as Pending Review until accredited by an AniVest admin."
+                  : "Buyer accounts start as Pending Verification until approved by an AniVest admin."}
             </p>
           </div>
 
           {error && <div className="alert-error" role="alert">{error}</div>}
 
           <form className="form-grid" onSubmit={submit}>
-            {mode === "register" && (
+            {mode !== "login" && (
               <>
                 <div>
-                  <label className="field-label" htmlFor="orgName">Organization name</label>
-                  <input id="orgName" className="input" style={{ width: "100%" }} value={form.orgName} onChange={onChange("orgName")} required placeholder="e.g., Zamboanga City Medical Center Kitchen" />
+                  <label className="field-label" htmlFor="orgName">{mode === "seller" ? "Cooperative name" : "Organization name"}</label>
+                  <input
+                    id="orgName"
+                    className="input"
+                    style={{ width: "100%" }}
+                    value={form.orgName}
+                    onChange={onChange("orgName")}
+                    required
+                    placeholder={mode === "seller" ? "e.g., Zamboanga Upland Farmers Co-op" : "e.g., Zamboanga City Medical Center Kitchen"}
+                  />
                 </div>
-                <div className="form-row-2">
-                  <div>
-                    <label className="field-label" htmlFor="orgType">Organization type</label>
-                    <select id="orgType" className="select" style={{ width: "100%" }} value={form.orgType} onChange={onChange("orgType")}>
-                      <option>Public Institution</option>
-                      <option>Public Hospital</option>
-                      <option>Municipal Feeding Program</option>
-                      <option>School / University</option>
-                      <option>Government Office</option>
-                    </select>
+                {mode === "seller" ? (
+                  <div className="form-row-2">
+                    <div>
+                      <label className="field-label" htmlFor="barangay">Barangay / Zone</label>
+                      <input id="barangay" className="input" style={{ width: "100%" }} value={form.barangay} onChange={onChange("barangay")} placeholder="e.g., Pasonanca - Dulian Zone" required />
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="accreditationNo">DA Accreditation No.</label>
+                      <input id="accreditationNo" className="input" style={{ width: "100%" }} value={form.accreditationNo} onChange={onChange("accreditationNo")} placeholder="Optional - pending if blank" />
+                    </div>
                   </div>
-                  <div>
-                    <label className="field-label" htmlFor="district">District / City</label>
-                    <input id="district" className="input" style={{ width: "100%" }} value={form.district} onChange={onChange("district")} required />
+                ) : (
+                  <div className="form-row-2">
+                    <div>
+                      <label className="field-label" htmlFor="orgType">Organization type</label>
+                      <select id="orgType" className="select" style={{ width: "100%" }} value={form.orgType} onChange={onChange("orgType")}>
+                        <option>Public Institution</option>
+                        <option>Public Hospital</option>
+                        <option>Municipal Feeding Program</option>
+                        <option>School / University</option>
+                        <option>Government Office</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="field-label" htmlFor="district">District / City</label>
+                      <input id="district" className="input" style={{ width: "100%" }} value={form.district} onChange={onChange("district")} required />
+                    </div>
                   </div>
-                </div>
+                )}
                 <div className="form-row-2">
                   <div>
                     <label className="field-label" htmlFor="contactPerson">Contact person</label>
@@ -198,7 +244,7 @@ export function AuthScreen() {
             </div>
 
             <button type="submit" className="btn-primary" style={{ width: "100%", marginTop: "0.35rem" }} disabled={loading}>
-              {loading ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
+              {loading ? "Please wait..." : mode === "login" ? "Sign in" : mode === "seller" ? "Register cooperative" : "Create account"}
             </button>
           </form>
         </section>

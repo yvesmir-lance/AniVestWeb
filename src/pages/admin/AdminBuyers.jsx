@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { Building2, CheckCircle2, FileText, Shield, Trash2, UserPlus, X } from "lucide-react";
+import { Building2, CheckCircle2, FileText, Shield, Store, Trash2, UserPlus, X } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
 
 export function AdminBuyers() {
-  const { adminUsers, orders, updateUserStatus, createManagedUser, deleteManagedUser, user } = useAniVest();
+  const { adminUsers, orders, cooperatives, updateUserStatus, createManagedUser, deleteManagedUser, user } = useAniVest();
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [busy, setBusy] = useState("");
@@ -19,11 +19,14 @@ export function AdminBuyers() {
     contactPerson: "",
     phone: "",
     status: "Verified",
+    coopId: "",
   });
 
   const auditOrders = orders.filter((o) => o.receiptStatus === "Audit Ready");
   const buyers = useMemo(() => adminUsers.filter((u) => u.role === "user"), [adminUsers]);
   const admins = useMemo(() => adminUsers.filter((u) => u.role === "admin"), [adminUsers]);
+  const sellers = useMemo(() => adminUsers.filter((u) => u.role === "seller"), [adminUsers]);
+  const coopName = (id) => cooperatives.find((c) => c.id === id)?.name || "No co-op linked";
 
   const onChange = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
 
@@ -34,7 +37,7 @@ export function AdminBuyers() {
     try {
       await createManagedUser(form);
       setShowAdd(false);
-      setForm({ email: "", password: "", role: "user", orgName: "", orgType: "Public Institution", district: "Zamboanga City", contactPerson: "", phone: "", status: "Verified" });
+      setForm({ email: "", password: "", role: "user", orgName: "", orgType: "Public Institution", district: "Zamboanga City", contactPerson: "", phone: "", status: "Verified", coopId: "" });
     } catch (error) {
       setErr(error.message || "Failed to create account.");
     } finally {
@@ -54,7 +57,7 @@ export function AdminBuyers() {
     <div className="list-row">
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          {u.role === "admin" ? <Shield size={16} color="var(--leaf-strong)" /> : <Building2 size={16} color="var(--leaf-strong)" />}
+          {u.role === "admin" ? <Shield size={16} color="var(--leaf-strong)" /> : u.role === "seller" ? <Store size={16} color="var(--leaf-strong)" /> : <Building2 size={16} color="var(--leaf-strong)" />}
           <span className="row-title">{u.org_name}</span>
           <span className={`badge ${u.status === "Verified" ? "badge-green" : u.status === "Suspended" ? "badge-red" : "badge-amber"}`}>{u.status}</span>
           <span className="badge" style={{ background: "var(--cream)", border: "1px solid var(--line)" }}>{u.role}</span>
@@ -62,7 +65,7 @@ export function AdminBuyers() {
         </div>
         <div className="row-meta">
           {u.org_type} - {u.district} - {u.contact_person} ({u.email}{u.phone ? `, ${u.phone}` : ""})
-          {u.role === "user" ? ` - ${countFor(u.id)} orders (₱${spendFor(u.id).toLocaleString()})` : ""}
+          {u.role === "user" ? ` - ${countFor(u.id)} orders (₱${spendFor(u.id).toLocaleString()})` : u.role === "seller" ? ` - ${coopName(u.coop_id)}` : ""}
         </div>
       </div>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
@@ -111,6 +114,17 @@ export function AdminBuyers() {
         <div className="stack-list">
           {buyers.map((u) => <UserRow key={u.id} u={u} />)}
           {buyers.length === 0 && <p className="row-meta">No buyer accounts yet.</p>}
+        </div>
+      </section>
+
+      <section className="card" style={{ marginBottom: "1.2rem" }}>
+        <div className="card-head">
+          <h2>Cooperative Seller Accounts</h2>
+          <span className="badge badge-lime">{sellers.length} sellers</span>
+        </div>
+        <div className="stack-list">
+          {sellers.map((u) => <UserRow key={u.id} u={u} />)}
+          {sellers.length === 0 && <p className="row-meta">No cooperative seller accounts yet.</p>}
         </div>
       </section>
 
@@ -181,6 +195,7 @@ export function AdminBuyers() {
                   <label className="field-label" htmlFor="u-role">Role</label>
                   <select id="u-role" className="select" style={{ width: "100%" }} value={form.role} onChange={onChange("role")}>
                     <option value="user">Buyer (user)</option>
+                    <option value="seller">Cooperative Seller</option>
                     <option value="admin">Administrator</option>
                   </select>
                 </div>
@@ -192,6 +207,17 @@ export function AdminBuyers() {
                   </select>
                 </div>
               </div>
+              {form.role === "seller" && (
+                <div>
+                  <label className="field-label" htmlFor="u-coop">Linked cooperative</label>
+                  <select id="u-coop" className="select" style={{ width: "100%" }} value={form.coopId} onChange={onChange("coopId")}>
+                    <option value="">Select a cooperative...</option>
+                    {cooperatives.map((c) => (
+                      <option key={c.id} value={c.id}>{c.name} ({c.status})</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <div>
                 <label className="field-label" htmlFor="u-org">Organization / display name</label>
                 <input id="u-org" className="input" style={{ width: "100%" }} value={form.orgName} onChange={onChange("orgName")} required />

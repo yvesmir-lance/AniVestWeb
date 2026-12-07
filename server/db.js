@@ -187,6 +187,10 @@ export async function ensureDbInitialized() {
         );
       `);
 
+      await rawExec(
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS coop_id INTEGER REFERENCES cooperatives(id) ON DELETE SET NULL"
+      );
+
       const existingUsers = await rawQuery("SELECT COUNT(*)::int AS cnt FROM users");
       if ((existingUsers[0].cnt || 0) === 0) {
         const adminEmail = (process.env.ADMIN_EMAIL || "admin@anivest.ph").toLowerCase();
@@ -293,6 +297,42 @@ export async function ensureDbInitialized() {
            ('Barangay Salaan Agri-Producers Co-op', 'Submitted DA-R9 accreditation documents for Admin review', 'admin'),
            ('Zamboanga Upland Farmers Co-op', 'Quoted ₱13,895 for REQ-2026-041 (100% volume match)', 'user'),
            ('Admin Compliance', 'Archived Official Receipt OR-2026-00842 for Order ANV-2026-014', 'admin')`
+        );
+      }
+
+      const sellerSeeds = [
+        {
+          email: "seller@anivest.ph",
+          password: "SellerUpland2026!",
+          coopName: "Zamboanga Upland Farmers Co-op",
+          contact: "Danilo Mercado",
+        },
+        {
+          email: "eastcoast@anivest.ph",
+          password: "SellerEast2026!",
+          coopName: "East Coast Growers Association",
+          contact: "Rebecca Lim",
+        },
+      ];
+      for (const seed of sellerSeeds) {
+        const already = await rawQuery("SELECT id FROM users WHERE email = $1 LIMIT 1", [seed.email]);
+        if (already.length > 0) continue;
+        const coopRows = await rawQuery(
+          "SELECT id, barangay FROM cooperatives WHERE name = $1 LIMIT 1",
+          [seed.coopName]
+        );
+        if (!coopRows[0]) continue;
+        await rawQuery(
+          `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status, coop_id)
+           VALUES ($1, $2, 'seller', $3, 'Farmer Cooperative', $4, $5, '+63 917 555 0201', 'Verified', $6)`,
+          [
+            seed.email,
+            hashPassword(seed.password),
+            seed.coopName,
+            coopRows[0].barangay,
+            seed.contact,
+            coopRows[0].id,
+          ]
         );
       }
     })().catch((err) => {

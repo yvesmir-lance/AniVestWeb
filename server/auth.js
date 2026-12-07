@@ -95,7 +95,7 @@ export async function getSessionUser(req) {
   if (!decoded.userId) return null;
 
   const rows = await query(
-    `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at
+    `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id
      FROM users WHERE id = $1 LIMIT 1`,
     [decoded.userId]
   );
@@ -122,6 +122,13 @@ export async function requireAuth(req, res, next) {
 export function requireAdmin(req, res, next) {
   if (!req.user || req.user.role !== "admin") {
     return res.status(403).json({ error: "Administrator access required." });
+  }
+  next();
+}
+
+export function requireSeller(req, res, next) {
+  if (!req.user || req.user.role !== "seller" || !req.user.coop_id) {
+    return res.status(403).json({ error: "Cooperative seller access required." });
   }
   next();
 }

@@ -12,13 +12,19 @@ Full-stack procurement web app for AniVest: institutional buyers can post weekly
 ## Accounts / Roles
 
 - **Buyer (user)**: register, sign in, post requests, compare quotes, confirm orders, track own orders/receipts.
-- **Admin**: verify/suspend accounts, manage cooperatives, advance deliveries, view audit-ready receipts and activity log.
+- **Seller (cooperative)**: self-service co-op portal ? manage live farmgate catalog and stock, monitor buyer demand, and advance dispatches from harvest to transit.
+- **Admin**: verify/suspend accounts, accredit cooperatives, manage seller/buyer/admin accounts, advance deliveries, view audit-ready receipts and activity log.
 
-On first database initialization (when there are no users), a default admin is seeded:
-- Email: `admin@anivest.ph` (or `ADMIN_EMAIL`)
-- Password: `AniVestAdmin2026!` (or `ADMIN_PASSWORD`)
+On first database initialization (when there are no users), demo accounts are seeded:
 
-Change these via env vars before first production init.
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | `admin@anivest.ph` (or `ADMIN_EMAIL`) | `AniVestAdmin2026!` (or `ADMIN_PASSWORD`) |
+| Buyer | `buyer@zcmc.gov.ph` | `BuyerZcmc2026!` |
+| Seller (Upland Co-op) | `seller@anivest.ph` | `SellerUpland2026!` |
+| Seller (East Coast) | `eastcoast@anivest.ph` | `SellerEast2026!` |
+
+Seller accounts are also created idempotently for existing databases that already have the seeded cooperatives. Change credentials via the admin portal or env vars before first production init.
 
 ## Local development
 

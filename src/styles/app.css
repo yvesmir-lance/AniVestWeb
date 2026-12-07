@@ -958,3 +958,217 @@ input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+
+/* ============================================================
+   Role-based experiences: buyer / seller (harvest) / admin (console)
+   ============================================================ */
+
+.role-seller {
+  --forest-950: #3a2410;
+  --forest-900: #4a2f14;
+  --forest-800: #7a4a1f;
+  --forest-700: #9a622b;
+  --leaf: #c27b33;
+  --leaf-strong: #a5611f;
+  --lime: #f4dfb0;
+  --lime-bright: #fbf1d8;
+  --lime-soft: #f8edd8;
+  --sage: #f6ecda;
+  --cream: #faf5ea;
+  --paper: #fffdf7;
+  --surface: #fffdf8;
+  --line: #ecdfc8;
+  --line-strong: #ddc9a6;
+  --amber-bg: #fdf1d8;
+  --amber-ink: #7a4a12;
+}
+.role-seller .topbar {
+  background: linear-gradient(135deg, #3a2410 0%, #6b3f1c 55%, #8a5223 100%);
+  border-bottom-color: rgba(244, 223, 176, 0.18);
+}
+.role-seller .brand-badge {
+  background: rgba(244, 223, 176, 0.16);
+  border-color: rgba(244, 223, 176, 0.34);
+  color: #f4dfb0;
+}
+.role-seller .user-chip-role.is-seller { color: #f4dfb0; }
+.role-seller .sidebar { background: linear-gradient(180deg, #fffdf8 0%, #faf3e6 100%); }
+.role-seller .sidebar-footer {
+  background: linear-gradient(180deg, #f8edda 0%, #f3e6cf 100%);
+  border-color: #e6d5b8;
+}
+.role-seller .nav-item.is-active {
+  background: linear-gradient(135deg, #6b3f1c 0%, #8a5223 100%);
+  box-shadow: 0 10px 24px -16px rgba(58, 36, 16, 0.65);
+}
+.role-seller .nav-item.is-active::before {
+  background: linear-gradient(180deg, #f4dfb0, #c9853c);
+}
+.role-seller .nav-count { background: rgba(122, 74, 31, 0.12); color: #7a4a1f; }
+.role-seller .nav-item.is-active .nav-count { background: rgba(244, 223, 176, 0.24); color: #fbf1d8; }
+.role-seller .btn-primary { background: linear-gradient(135deg, #8a5223 0%, #6b3f1c 100%); }
+.role-seller .kpi-card::before { background: linear-gradient(90deg, #c9853c, #f4dfb0); }
+.role-seller .card-dark {
+  background: linear-gradient(165deg, #3a2410 0%, #6b3f1c 100%);
+  border-color: rgba(244, 223, 176, 0.1);
+}
+.role-seller .list-row-dark { border-color: rgba(244, 223, 176, 0.16); }
+.role-seller .stage-step.is-current {
+  background: linear-gradient(135deg, #8a5223, #6b3f1c);
+  border-color: #8a5223;
+  color: #fbf1d8;
+}
+
+.role-admin {
+  --forest-950: #0f172a;
+  --forest-900: #1e293b;
+  --forest-800: #334155;
+  --forest-700: #475569;
+  --leaf: #2563eb;
+  --leaf-strong: #1d4ed8;
+  --lime: #dbeafe;
+  --lime-bright: #eff6ff;
+  --lime-soft: #eff6ff;
+  --sage: #f1f5f9;
+  --cream: #f3f5f9;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --ink: #0f172a;
+  --muted: #64748b;
+  --line: #e2e8f0;
+  --line-strong: #cbd5e1;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+.role-admin .topbar {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+  border-bottom-color: rgba(96, 165, 250, 0.16);
+}
+.role-admin .brand-badge {
+  background: rgba(96, 165, 250, 0.16);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #bfdbfe;
+}
+.role-admin .user-chip-role.is-admin { color: #bfdbfe; }
+.role-admin .sidebar { background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%); }
+.role-admin .sidebar-footer {
+  background: linear-gradient(180deg, #f1f5f9 0%, #eef2f6 100%);
+  border-color: #e2e8f0;
+}
+.role-admin .nav-item { border-radius: 8px; }
+.role-admin .nav-item.is-active {
+  background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  box-shadow: 0 8px 18px -12px rgba(37, 99, 235, 0.7);
+}
+.role-admin .nav-item.is-active::before {
+  background: linear-gradient(180deg, #93c5fd, #2563eb);
+}
+.role-admin .nav-count { background: rgba(37, 99, 235, 0.1); color: #1d4ed8; }
+.role-admin .btn-primary {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border-radius: 8px;
+}
+.role-admin .btn-secondary,
+.role-admin .btn-danger-outline,
+.role-admin .btn-lime { border-radius: 8px; }
+.role-admin .card,
+.role-admin .kpi-card { border-radius: 12px; }
+.role-admin .kpi-card::before { background: linear-gradient(90deg, #60a5fa, #bfdbfe); }
+.role-admin .card-dark {
+  background: linear-gradient(165deg, #0f172a 0%, #1e293b 100%);
+  border-radius: 12px;
+  border-color: rgba(96, 165, 250, 0.12);
+}
+.role-admin .main-content { padding-top: 1.5rem; }
+.role-admin .page-eyebrow { color: #2563eb; }
+.role-admin .page-header h1 {
+  font-family: var(--font-sans);
+  font-size: clamp(1.5rem, 2.4vw, 1.95rem);
+  letter-spacing: -0.02em;
+}
+.role-admin .kpi-value { font-family: var(--font-sans); font-size: 1.7rem; }
+.role-admin .data-table th { background: #f8fafc; }
+.role-admin .data-table tbody tr:nth-child(even) { background: #fbfdff; }
+.role-admin .data-table tbody tr:hover { background: #eff6ff; }
+
+/* Seller-specific shells & controls */
+.seller-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.6rem 1.7rem;
+  margin-bottom: 1.4rem;
+  border-radius: 24px;
+  color: #fdf6e8;
+  background: linear-gradient(135deg, #3a2410 0%, #6b3f1c 58%, #8a5223 100%);
+  box-shadow: 0 22px 50px -30px rgba(58, 36, 16, 0.75);
+}
+.seller-hero::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -80px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 223, 176, 0.28), transparent 70%);
+}
+.seller-hero-body { position: relative; z-index: 1; }
+.seller-hero .page-eyebrow { color: #f4dfb0; }
+.seller-hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.3rem);
+  letter-spacing: -0.02em;
+  margin: 0.2rem 0 0.5rem;
+}
+.seller-hero-copy { color: rgba(253, 246, 232, 0.84); font-size: 0.92rem; }
+.seller-hero-badges { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.9rem; }
+.seller-hero .btn-lime {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(135deg, #f6e6c4, #e9cf9b);
+  color: #4a2f14;
+}
+
+.input-compact { width: 108px; min-height: 34px; padding: 0.4rem 0.55rem; border-radius: 8px; }
+.select-compact { min-height: 34px; padding: 0.4rem 0.55rem; border-radius: 8px; }
+.btn-icon { padding: 0.4rem 0.55rem; }
+.catalog-add-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.catalog-add-bar .select { flex: 1 1 260px; max-width: 380px; }
+.catalog-chip-seller { background: var(--amber-bg); border-color: #ecd7a8; color: var(--amber-ink); }
+.day-toggle-row { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.day-toggle {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.day-toggle:hover { border-color: var(--leaf); }
+.day-toggle.is-on {
+  background: linear-gradient(135deg, var(--forest-700), var(--forest-900));
+  border-color: var(--forest-900);
+  color: #fdf6e8;
+}
+
+@media (max-width: 640px) {
+  .seller-hero { padding: 1.25rem; border-radius: 18px; }
+  .catalog-add-bar .select { max-width: none; }
+  .input-compact { width: 84px; }
+}

@@ -13,6 +13,7 @@ import {
   getSessionUser,
   requireAdmin,
   requireAuth,
+  requireSeller,
   sanitizeUser,
   setSessionCookie,
   signSessionToken,
@@ -112,6 +113,9 @@ app.post("/api/auth/register", async (req, res, next) => {
       district = "Zamboanga City",
       contactPerson,
       phone = "",
+      accountType = "buyer",
+      barangay = "",
+      accreditationNo = "",
     } = req.body || {};
 
     const normalizedEmail = String(email || "").trim().toLowerCase();
@@ -133,10 +137,52 @@ app.post("/api/auth/register", async (req, res, next) => {
       return res.status(409).json({ error: "An account with this email already exists." });
     }
 
+    if (accountType === "seller") {
+      const coopName = String(orgName).trim();
+      const coopBarangay = String(barangay || district || "Zamboanga City").trim();
+      const accNo =
+        String(accreditationNo || "").trim() ||
+        `DA-R9-2026-${Math.floor(1000 + Math.random() * 8000)} (Pending)`;
+
+      const coopRows = await query(
+        `INSERT INTO cooperatives (name, barangay, accreditation_no, status, member_count, delivery_days, delivery_window, reliability_score, specialties, catalog, notes)
+         VALUES ($1, $2, $3, 'Pending Review', 30, '["Mon","Thu"]'::jsonb, '6:00-7:30 AM', 90, '[]'::jsonb, '[]'::jsonb, $4)
+         RETURNING id`,
+        [
+          coopName,
+          coopBarangay,
+          accNo,
+          "Registered via AniVest seller onboarding; awaiting admin accreditation.",
+        ]
+      );
+      const coopId = coopRows[0].id;
+
+      const sellerRows = await query(
+        `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status, coop_id)
+         VALUES ($1, $2, 'seller', $3, 'Farmer Cooperative', $4, $5, $6, 'Pending Verification', $7)
+         RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id`,
+        [
+          normalizedEmail,
+          hashPassword(String(password)),
+          coopName,
+          coopBarangay,
+          String(contactPerson).trim(),
+          String(phone).trim(),
+          coopId,
+        ]
+      );
+
+      const seller = sellerRows[0];
+      const sellerToken = signSessionToken({ userId: seller.id, role: seller.role });
+      setSessionCookie(res, sellerToken);
+      await logAudit(coopName, `New cooperative seller registered (${seller.email})`, "seller");
+      return res.status(201).json({ user: seller });
+    }
+
     const rows = await query(
       `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status)
        VALUES ($1, $2, 'user', $3, $4, $5, $6, $7, 'Pending Verification')
-       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id`,
       [
         normalizedEmail,
         hashPassword(String(password)),
@@ -236,10 +282,16 @@ app.patch("/api/auth/profile", requireAuth, async (req, res, next) => {
 // Cooperatives
 app.get("/api/cooperatives", requireAuth, async (req, res, next) => {
   try {
-    const rows =
-      req.user.role === "admin"
-        ? await query("SELECT * FROM cooperatives ORDER BY id DESC")
-        : await query("SELECT * FROM cooperatives WHERE status = 'Accredited' ORDER BY id ASC");
+    let rows;
+    if (req.user.role === "admin") {
+      rows = await query("SELECT * FROM cooperatives ORDER BY id DESC");
+    } else if (req.user.role === "seller") {
+      rows = req.user.coop_id
+        ? await query("SELECT * FROM cooperatives WHERE id = $1 LIMIT 1", [req.user.coop_id])
+        : [];
+    } else {
+      rows = await query("SELECT * FROM cooperatives WHERE status = 'Accredited' ORDER BY id ASC");
+    }
     res.json({ cooperatives: rows.map(formatCoop) });
   } catch (err) {
     next(err);
@@ -325,16 +377,101 @@ app.patch("/api/cooperatives/:id", requireAuth, requireAdmin, async (req, res, n
   }
 });
 
+// Seller (cooperative) self-service
+app.get("/api/seller/coop", requireAuth, requireSeller, async (req, res, next) => {
+  try {
+    const rows = await query("SELECT * FROM cooperatives WHERE id = $1 LIMIT 1", [req.user.coop_id]);
+    if (!rows[0]) return res.status(404).json({ error: "Cooperative profile not found." });
+    res.json({ cooperative: formatCoop(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/seller/coop", requireAuth, requireSeller, async (req, res, next) => {
+  try {
+    const { catalog, deliveryDays, deliveryWindow, notes } = req.body || {};
+    const existing = await query("SELECT * FROM cooperatives WHERE id = $1 LIMIT 1", [req.user.coop_id]);
+    if (!existing[0]) return res.status(404).json({ error: "Cooperative profile not found." });
+
+    const known = new Set(PRODUCE_CATALOG.map((p) => p.id));
+    let cleanCatalog = existing[0].catalog || [];
+    if (Array.isArray(catalog)) {
+      const seen = new Set();
+      cleanCatalog = catalog
+        .filter((c) => c && known.has(c.produceId))
+        .map((c) => ({
+          produceId: c.produceId,
+          pricePerKg: Math.max(1, Math.round(Number(c.pricePerKg) || 0)),
+          availableKg: Math.max(0, Math.round(Number(c.availableKg) || 0)),
+          grade: String(c.grade || "Grade A"),
+        }))
+        .filter((c) => {
+          if (seen.has(c.produceId)) return false;
+          seen.add(c.produceId);
+          return c.pricePerKg > 0;
+        });
+    }
+
+    const validDays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const days =
+      Array.isArray(deliveryDays) && deliveryDays.length
+        ? deliveryDays.filter((d) => validDays.includes(d))
+        : existing[0].delivery_days || [];
+
+    const updated = await query(
+      `UPDATE cooperatives
+       SET catalog = $1::jsonb, delivery_days = $2::jsonb, delivery_window = $3, notes = $4
+       WHERE id = $5
+       RETURNING *`,
+      [
+        JSON.stringify(cleanCatalog),
+        JSON.stringify(days),
+        String(deliveryWindow || existing[0].delivery_window),
+        notes !== undefined ? String(notes) : existing[0].notes,
+        req.user.coop_id,
+      ]
+    );
+
+    await logAudit(
+      req.user.org_name,
+      `Updated cooperative catalog (${cleanCatalog.length} produce lines)`,
+      "seller"
+    );
+    res.json({ cooperative: formatCoop(updated[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Weekly Requests & Quotes
 app.get("/api/requests", requireAuth, async (req, res, next) => {
   try {
-    const rows =
-      req.user.role === "admin"
-        ? await query("SELECT * FROM requests ORDER BY created_at DESC")
-        : await query("SELECT * FROM requests WHERE user_id = $1 ORDER BY created_at DESC", [
-            req.user.id,
-          ]);
-    res.json({ requests: rows.map(formatRequest) });
+    let rows;
+    if (req.user.role === "admin" || req.user.role === "seller") {
+      rows = await query("SELECT * FROM requests ORDER BY created_at DESC");
+    } else {
+      rows = await query("SELECT * FROM requests WHERE user_id = $1 ORDER BY created_at DESC", [
+        req.user.id,
+      ]);
+    }
+
+    let formatted = rows.map(formatRequest);
+    if (req.user.role === "seller") {
+      const coopRows = req.user.coop_id
+        ? await query("SELECT catalog FROM cooperatives WHERE id = $1 LIMIT 1", [req.user.coop_id])
+        : [];
+      const catalog = coopRows[0]?.catalog || [];
+      const produceIds = new Set(catalog.map((c) => c.produceId));
+      formatted = formatted
+        .filter((r) => (r.items || []).some((i) => produceIds.has(i.produceId)))
+        .map((r) => ({
+          ...r,
+          quotes: (r.quotes || []).filter((q) => q.coopId === req.user.coop_id),
+        }));
+    }
+
+    res.json({ requests: formatted });
   } catch (err) {
     next(err);
   }
@@ -530,12 +667,20 @@ app.post("/api/requests/:id/confirm", requireAuth, async (req, res, next) => {
 // Orders
 app.get("/api/orders", requireAuth, async (req, res, next) => {
   try {
-    const rows =
-      req.user.role === "admin"
-        ? await query("SELECT * FROM orders ORDER BY created_at DESC")
-        : await query("SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC", [
-            req.user.id,
-          ]);
+    let rows;
+    if (req.user.role === "admin") {
+      rows = await query("SELECT * FROM orders ORDER BY created_at DESC");
+    } else if (req.user.role === "seller") {
+      rows = req.user.coop_id
+        ? await query("SELECT * FROM orders WHERE coop_id = $1 ORDER BY created_at DESC", [
+            req.user.coop_id,
+          ])
+        : [];
+    } else {
+      rows = await query("SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC", [
+        req.user.id,
+      ]);
+    }
     res.json({ orders: rows.map(formatOrder) });
   } catch (err) {
     next(err);
@@ -551,14 +696,19 @@ app.patch("/api/orders/:id/advance", requireAuth, async (req, res, next) => {
 
     const isOwner = order.user_id === req.user.id;
     const isAdmin = req.user.role === "admin";
-    if (!isAdmin && !isOwner) {
+    const isSeller = req.user.role === "seller" && order.coop_id === req.user.coop_id;
+    if (!isAdmin && !isOwner && !isSeller) {
       return res.status(403).json({ error: "Forbidden." });
-    }
-    if (!isAdmin && order.stage !== "In Transit") {
-      return res.status(403).json({ error: "Buyers can confirm delivery once order is In Transit." });
     }
 
     const idx = ORDER_STAGES.indexOf(order.stage);
+    const upcomingStage = ORDER_STAGES[idx + 1];
+    if (isSeller && !isAdmin && upcomingStage === "Delivered") {
+      return res.status(403).json({ error: "The buyer confirms final delivery receipt." });
+    }
+    if (!isAdmin && !isSeller && order.stage !== "In Transit") {
+      return res.status(403).json({ error: "Buyers can confirm delivery once order is In Transit." });
+    }
     if (idx === -1 || idx >= ORDER_STAGES.length - 1) {
       return res.status(400).json({ error: "Order is already delivered." });
     }
@@ -607,7 +757,7 @@ app.get("/api/admin/overview", requireAuth, requireAdmin, async (_req, res, next
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const rows = await query(
-      `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at
+      `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id
        FROM users ORDER BY id DESC`
     );
     res.json({ users: rows });
@@ -647,6 +797,7 @@ app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) =
       contactPerson,
       phone = "",
       status = "Verified",
+      coopId = null,
     } = req.body || {};
 
     const normalizedEmail = String(email || "").trim().toLowerCase();
@@ -656,7 +807,7 @@ app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) =
     if (!password || String(password).length < 8) {
       return res.status(400).json({ error: "Password must be at least 8 characters." });
     }
-    if (!["user", "admin"].includes(role)) {
+    if (!["user", "admin", "seller"].includes(role)) {
       return res.status(400).json({ error: "Invalid role." });
     }
 
@@ -666,9 +817,9 @@ app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) =
     }
 
     const rows = await query(
-      `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+      `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status, coop_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id`,
       [
         normalizedEmail,
         hashPassword(String(password)),
@@ -679,6 +830,7 @@ app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) =
         String(contactPerson || "Account Holder").trim(),
         String(phone).trim(),
         status,
+        role === "seller" && coopId ? Number(coopId) : null,
       ]
     );
 
@@ -697,7 +849,7 @@ app.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, ne
     if (status && !["Verified", "Pending Verification", "Suspended"].includes(status)) {
       return res.status(400).json({ error: "Invalid user status." });
     }
-    if (role && !["user", "admin"].includes(role)) {
+    if (role && !["user", "admin", "seller"].includes(role)) {
       return res.status(400).json({ error: "Invalid role." });
     }
     if (userId === req.user.id && status === "Suspended") {

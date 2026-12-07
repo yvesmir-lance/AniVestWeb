@@ -169,6 +169,12 @@ export function AniVestProvider({ children }) {
     await refreshAll(user);
   };
 
+  const updateSellerCatalog = async (payload) => {
+    const res = await api.updateSellerCoop(payload);
+    await refreshAll(user);
+    return res.cooperative;
+  };
+
   const value = useMemo(
     () => ({
       user,
@@ -195,6 +201,7 @@ export function AniVestProvider({ children }) {
       updateUserStatus,
       createManagedUser,
       deleteManagedUser,
+      updateSellerCatalog,
       clearError: () => setError(""),
     }),
     [user, booting, loadingData, error, cooperatives, requests, orders, adminUsers, activities, refreshAll]

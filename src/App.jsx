@@ -8,8 +8,11 @@ import {
   RefreshCw,
   ShieldCheck,
   Sprout,
+  Store,
+  TrendingUp,
   Truck,
   UserCircle2,
+  Wheat,
 } from "lucide-react";
 import { AniVestProvider, useAniVest } from "./context/AniVestContext";
 import { AuthScreen } from "./pages/AuthScreen";
@@ -24,6 +27,10 @@ import { AdminOrders } from "./pages/admin/AdminOrders";
 import { AdminBuyers } from "./pages/admin/AdminBuyers";
 import { AdminRequests } from "./pages/admin/AdminRequests";
 import { BuyerProfile } from "./pages/buyer/BuyerProfile";
+import { SellerOverview } from "./pages/seller/SellerOverview";
+import { SellerCatalog } from "./pages/seller/SellerCatalog";
+import { SellerDemand } from "./pages/seller/SellerDemand";
+import { SellerOrders } from "./pages/seller/SellerOrders";
 
 function LoadingScreen() {
   return (
@@ -48,14 +55,17 @@ function AniVestWorkspace() {
   const { user, booting, logout, refreshAll, loadingData, error, clearError, requests, orders, cooperatives, adminUsers } = useAniVest();
   const [buyerTab, setBuyerTab] = useState("overview");
   const [adminTab, setAdminTab] = useState("overview");
+  const [sellerTab, setSellerTab] = useState("overview");
   const [requestModal, setRequestModal] = useState({ open: false, produceId: null });
 
   if (booting) return <LoadingScreen />;
   if (!user) return <AuthScreen />;
 
   const isAdmin = user.role === "admin";
-  const activeTab = isAdmin ? adminTab : buyerTab;
-  const setActiveTab = isAdmin ? setAdminTab : setBuyerTab;
+  const isSeller = user.role === "seller";
+  const roleClass = isAdmin ? "role-admin" : isSeller ? "role-seller" : "role-buyer";
+  const activeTab = isAdmin ? adminTab : isSeller ? sellerTab : buyerTab;
+  const setActiveTab = isAdmin ? setAdminTab : isSeller ? setSellerTab : setBuyerTab;
 
   const buyerNav = [
     { id: "overview", label: "Overview", icon: LayoutDashboard },
@@ -78,10 +88,18 @@ function AniVestWorkspace() {
     { id: "profile", label: "My Profile", icon: UserCircle2 },
   ];
 
-  const navItems = isAdmin ? adminNav : buyerNav;
+  const sellerNav = [
+    { id: "overview", label: "Harvest Dashboard", icon: LayoutDashboard },
+    { id: "catalog", label: "My Catalog", icon: Wheat, count: (cooperatives[0]?.catalog || []).length || null },
+    { id: "demand", label: "Buyer Demand", icon: TrendingUp, count: requests.length || null },
+    { id: "orders", label: "Dispatch & Orders", icon: Truck, count: orders.length || null },
+    { id: "profile", label: "Co-op Profile", icon: Store },
+  ];
+
+  const navItems = isAdmin ? adminNav : isSeller ? sellerNav : buyerNav;
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${roleClass}`}>
       <header className="topbar">
         <div className="topbar-left">
           <div className="brand-lockup">
@@ -92,14 +110,16 @@ function AniVestWorkspace() {
               <circle cx="45" cy="19" r="3" fill="#123823" />
             </svg>
             <span>AniVest</span>
-            <span className="brand-badge">{isAdmin ? "Admin" : "Buyer"}</span>
+            <span className="brand-badge">{isAdmin ? "Admin" : isSeller ? "Co-op Seller" : "Buyer"}</span>
           </div>
         </div>
 
         <div className="topbar-right">
           <div className="user-chip" title={user.email}>
             <span className="user-chip-name">{user.org_name}</span>
-            <span className={`user-chip-role ${isAdmin ? "is-admin" : ""}`}>{isAdmin ? "Administrator" : user.status}</span>
+            <span className={`user-chip-role ${isAdmin ? "is-admin" : isSeller ? "is-seller" : ""}`}>
+              {isAdmin ? "Administrator" : isSeller ? `Cooperative Seller - ${user.status}` : user.status}
+            </span>
           </div>
           <button type="button" className="btn-ghost-sm" onClick={() => refreshAll()} title="Refresh data">
             <RefreshCw size={14} className={loadingData ? "spin" : ""} />
@@ -115,7 +135,7 @@ function AniVestWorkspace() {
       <div className="workspace-body">
         <aside className="sidebar">
           <div>
-            <p className="sidebar-kicker">{isAdmin ? "Admin Operations" : "Buyer Workspace"}</p>
+            <p className="sidebar-kicker">{isAdmin ? "Admin Operations" : isSeller ? "Cooperative Seller" : "Buyer Workspace"}</p>
             <nav className="sidebar-nav" aria-label="Portal sections">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -140,11 +160,13 @@ function AniVestWorkspace() {
           </div>
 
           <div className="sidebar-footer">
-            <strong>{isAdmin ? "Platform controls" : "Direct sourcing"}</strong>
+            <strong>{isAdmin ? "Platform controls" : isSeller ? "Your harvest storefront" : "Direct sourcing"}</strong>
             <p>
               {isAdmin
                 ? "Approvals, delivery updates, and user verification are saved to the live database."
-                : "Your requests, quotes, and orders are tied to your account and visible to AniVest admins for fulfillment."}
+                : isSeller
+                  ? "Keep your catalog and stock updated so institutional buyers receive accurate farmgate quotes."
+                  : "Your requests, quotes, and orders are tied to your account and visible to AniVest admins for fulfillment."}
             </p>
           </div>
         </aside>
@@ -158,25 +180,31 @@ function AniVestWorkspace() {
             </div>
           )}
 
-          {!isAdmin && buyerTab === "overview" && (
+          {!isAdmin && !isSeller && buyerTab === "overview" && (
             <BuyerOverview
               onNavigate={setBuyerTab}
               onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
             />
           )}
-          {!isAdmin && buyerTab === "requests" && (
+          {!isAdmin && !isSeller && buyerTab === "requests" && (
             <BuyerRequests
               onNavigate={setBuyerTab}
               onOpenNewRequest={() => setRequestModal({ open: true, produceId: null })}
             />
           )}
-          {!isAdmin && buyerTab === "directory" && (
+          {!isAdmin && !isSeller && buyerTab === "directory" && (
             <BuyerDirectory
               onOpenNewRequestWithProduce={(produceId) => setRequestModal({ open: true, produceId })}
             />
           )}
-          {!isAdmin && buyerTab === "orders" && <BuyerOrders />}
-          {!isAdmin && buyerTab === "profile" && <BuyerProfile />}
+          {!isAdmin && !isSeller && buyerTab === "orders" && <BuyerOrders />}
+          {!isAdmin && !isSeller && buyerTab === "profile" && <BuyerProfile />}
+
+          {isSeller && sellerTab === "overview" && <SellerOverview onNavigate={setSellerTab} />}
+          {isSeller && sellerTab === "catalog" && <SellerCatalog />}
+          {isSeller && sellerTab === "demand" && <SellerDemand onNavigate={setSellerTab} />}
+          {isSeller && sellerTab === "orders" && <SellerOrders />}
+          {isSeller && sellerTab === "profile" && <BuyerProfile />}
 
           {isAdmin && adminTab === "overview" && <AdminOverview onNavigate={setAdminTab} />}
           {isAdmin && adminTab === "coops" && <AdminCooperatives />}
@@ -188,7 +216,7 @@ function AniVestWorkspace() {
         </main>
       </div>
 
-      {!isAdmin && (
+      {!isAdmin && !isSeller && (
         <NewRequestModal
           key={`${requestModal.open}-${requestModal.produceId || "default"}`}
           isOpen={requestModal.open}
