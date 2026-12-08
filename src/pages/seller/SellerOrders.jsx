@@ -1,15 +1,17 @@
 import { useState } from "react";
-import { ArrowRight, CheckCircle2, FileText, Truck } from "lucide-react";
+import { ArrowRight, CheckCircle2, FileText, Flag, Truck } from "lucide-react";
 import { ORDER_STAGES } from "../../data/seedData";
 import { visualForItem } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
+import { ReportModal } from "../../components/ReportModal";
 
 export function SellerOrders() {
   const { orders, advanceOrderStage } = useAniVest();
   const [stageFilter, setStageFilter] = useState("All");
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [busy, setBusy] = useState("");
+  const [reportTarget, setReportTarget] = useState(null);
 
   const filtered = orders.filter((o) => (stageFilter === "All" ? true : o.stage === stageFilter));
 
@@ -118,6 +120,13 @@ export function SellerOrders() {
                   <button type="button" className="btn-secondary" onClick={() => setSelectedOrder(order)}>
                     <FileText size={15} /> View Official Receipt
                   </button>
+                  <button
+                    type="button"
+                    className="btn-report"
+                    onClick={() => setReportTarget({ type: "order", id: order.id, name: `${order.id} - ${order.buyerName}` })}
+                  >
+                    <Flag size={14} /> Report buyer
+                  </button>
                 </div>
               </div>
             </article>
@@ -129,6 +138,7 @@ export function SellerOrders() {
       </div>
 
       <OfficialReceiptModal order={selectedOrder} onClose={() => setSelectedOrder(null)} />
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { CheckCircle2, FileText, Truck } from "lucide-react";
+import { CheckCircle2, FileText, Flag, Truck } from "lucide-react";
 import { ORDER_STAGES } from "../../data/seedData";
 import { visualForItem } from "../../data/produceVisuals";
 import { useAniVest } from "../../context/AniVestContext";
 import { OfficialReceiptModal } from "../../components/OfficialReceiptModal";
+import { ReportModal } from "../../components/ReportModal";
 
 const FILTERS = [
   { id: "all", label: "All orders" },
@@ -16,6 +17,7 @@ export function BuyerOrders() {
   const [selectedReceiptOrder, setSelectedReceiptOrder] = useState(null);
   const [busy, setBusy] = useState("");
   const [filter, setFilter] = useState("all");
+  const [reportTarget, setReportTarget] = useState(null);
 
   const visible =
     filter === "delivered"
@@ -126,6 +128,14 @@ export function BuyerOrders() {
                     <FileText size={15} />
                     View Official Receipt
                   </button>
+                  <button
+                    type="button"
+                    className="btn-report"
+                    onClick={() => setReportTarget({ type: "order", id: order.id, name: `${order.id} - ${order.coopName}` })}
+                  >
+                    <Flag size={14} />
+                    Report issue
+                  </button>
                 </div>
               </div>
             </article>
@@ -141,6 +151,7 @@ export function BuyerOrders() {
       </div>
 
       <OfficialReceiptModal order={selectedReceiptOrder} onClose={() => setSelectedReceiptOrder(null)} />
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

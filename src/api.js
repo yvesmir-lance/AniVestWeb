@@ -51,6 +51,10 @@ export const api = {
   getSellerCoop: () => request("/api/seller/coop"),
   updateSellerCoop: (payload) => request("/api/seller/coop", { method: "PATCH", body: JSON.stringify(payload) }),
 
+  getReports: () => request("/api/reports"),
+  createReport: (payload) => request("/api/reports", { method: "POST", body: JSON.stringify(payload) }),
+  updateReport: (id, payload) => request(`/api/reports/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
+
   getAdminOverview: () => request("/api/admin/overview"),
   getAdminUsers: () => request("/api/admin/users"),
   createAdminUser: (payload) => request("/api/admin/users", { method: "POST", body: JSON.stringify(payload) }),

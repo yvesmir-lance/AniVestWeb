@@ -237,8 +237,22 @@ app.post("/api/auth/logout", (_req, res) => {
 
 app.patch("/api/auth/profile", requireAuth, async (req, res, next) => {
   try {
-    const { orgName, orgType, district, contactPerson, phone, currentPassword, newPassword } =
+    const { orgName, orgType, district, contactPerson, phone, avatarUrl, currentPassword, newPassword } =
       req.body || {};
+
+    let nextAvatar = null;
+    if (avatarUrl !== undefined) {
+      const value = String(avatarUrl || "").trim();
+      if (value) {
+        if (!/^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(value)) {
+          return res.status(400).json({ error: "Profile photo must be a PNG, JPG, or WebP image." });
+        }
+        if (value.length > 400000) {
+          return res.status(400).json({ error: "Profile photo is too large. Please choose a smaller image." });
+        }
+      }
+      nextAvatar = value;
+    }
 
     if (newPassword) {
       if (String(newPassword).length < 8) {
@@ -260,15 +274,17 @@ app.patch("/api/auth/profile", requireAuth, async (req, res, next) => {
            org_type = COALESCE($2, org_type),
            district = COALESCE($3, district),
            contact_person = COALESCE($4, contact_person),
-           phone = COALESCE($5, phone)
-       WHERE id = $6
-       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+           phone = COALESCE($5, phone),
+           avatar_url = COALESCE($6, avatar_url)
+       WHERE id = $7
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id, avatar_url`,
       [
         orgName ? String(orgName).trim() : null,
         orgType ? String(orgType).trim() : null,
         district ? String(district).trim() : null,
         contactPerson ? String(contactPerson).trim() : null,
         phone !== undefined ? String(phone).trim() : null,
+        nextAvatar,
         req.user.id,
       ]
     );
@@ -744,6 +760,122 @@ app.patch("/api/orders/:id/advance", requireAuth, async (req, res, next) => {
   }
 });
 
+// Reports & flags
+const REPORT_TARGET_TYPES = ["cooperative", "user", "order"];
+const REPORT_STATUSES = ["Open", "Reviewing", "Resolved", "Dismissed"];
+
+function formatReport(row) {
+  return {
+    id: row.id,
+    reporterId: row.reporter_id,
+    reporterName: row.reporter_name,
+    reporterRole: row.reporter_role,
+    targetType: row.target_type,
+    targetId: row.target_id,
+    targetName: row.target_name,
+    reason: row.reason,
+    details: row.details,
+    status: row.status,
+    adminNote: row.admin_note,
+    createdAt: row.created_at,
+  };
+}
+
+app.post("/api/reports", requireAuth, async (req, res, next) => {
+  try {
+    const { targetType, targetId, targetName, reason, details = "" } = req.body || {};
+
+    if (!REPORT_TARGET_TYPES.includes(String(targetType))) {
+      return res.status(400).json({ error: "Invalid report target type." });
+    }
+    if (!String(targetId || "").trim() || !String(targetName || "").trim()) {
+      return res.status(400).json({ error: "Report target is required." });
+    }
+    if (!String(reason || "").trim()) {
+      return res.status(400).json({ error: "Please choose a reason for the report." });
+    }
+    if (String(details).length > 1000) {
+      return res.status(400).json({ error: "Report details must be 1000 characters or fewer." });
+    }
+
+    const existing = await query(
+      `SELECT id FROM reports
+       WHERE reporter_id = $1 AND target_type = $2 AND target_id = $3 AND status IN ('Open','Reviewing')
+       LIMIT 1`,
+      [req.user.id, String(targetType), String(targetId)]
+    );
+    if (existing[0]) {
+      return res.status(409).json({ error: "You already have an open report for this item. AniVest Admin is reviewing it." });
+    }
+
+    const rows = await query(
+      `INSERT INTO reports (reporter_id, reporter_name, reporter_role, target_type, target_id, target_name, reason, details)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       RETURNING *`,
+      [
+        req.user.id,
+        req.user.org_name,
+        req.user.role,
+        String(targetType),
+        String(targetId),
+        String(targetName).slice(0, 200),
+        String(reason).slice(0, 120),
+        String(details).trim(),
+      ]
+    );
+
+    await logAudit(req.user.org_name, `Filed a report on ${targetType} "${targetName}" (${reason})`, req.user.role);
+    res.status(201).json({ report: formatReport(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get("/api/reports", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const rows = await query("SELECT * FROM reports ORDER BY id DESC");
+    res.json({ reports: rows.map(formatReport) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch("/api/reports/:id", requireAuth, requireAdmin, async (req, res, next) => {
+  try {
+    const reportId = Number(req.params.id);
+    const { status, adminNote } = req.body || {};
+
+    if (status !== undefined && !REPORT_STATUSES.includes(status)) {
+      return res.status(400).json({ error: "Invalid report status." });
+    }
+    if (adminNote !== undefined && String(adminNote).length > 1000) {
+      return res.status(400).json({ error: "Admin note must be 1000 characters or fewer." });
+    }
+
+    const existing = await query("SELECT * FROM reports WHERE id = $1 LIMIT 1", [reportId]);
+    if (!existing[0]) return res.status(404).json({ error: "Report not found." });
+
+    const rows = await query(
+      `UPDATE reports
+       SET status = COALESCE($1, status),
+           admin_note = COALESCE($2, admin_note),
+           updated_at = NOW()
+       WHERE id = $3
+       RETURNING *`,
+      [status || null, adminNote !== undefined ? String(adminNote).trim() : null, reportId]
+    );
+
+    await logAudit(
+      req.user.org_name,
+      `Updated report #${reportId} to ${rows[0].status}${adminNote !== undefined ? " with an admin note" : ""}`,
+      "admin"
+    );
+    res.json({ report: formatReport(rows[0]) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Admin endpoints
 app.get("/api/admin/overview", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
@@ -757,7 +889,7 @@ app.get("/api/admin/overview", requireAuth, requireAdmin, async (_req, res, next
 app.get("/api/admin/users", requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const rows = await query(
-      `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id
+      `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id, avatar_url
        FROM users ORDER BY id DESC`
     );
     res.json({ users: rows });
@@ -819,7 +951,7 @@ app.post("/api/admin/users", requireAuth, requireAdmin, async (req, res, next) =
     const rows = await query(
       `INSERT INTO users (email, password_hash, role, org_name, org_type, district, contact_person, phone, status, coop_id)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id`,
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id, avatar_url`,
       [
         normalizedEmail,
         hashPassword(String(password)),
@@ -864,7 +996,7 @@ app.patch("/api/admin/users/:id", requireAuth, requireAdmin, async (req, res, ne
        SET status = COALESCE($1, status),
            role = COALESCE($2, role)
        WHERE id = $3
-       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at`,
+       RETURNING id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id, avatar_url`,
       [status || null, role || null, userId]
     );
     if (!rows[0]) return res.status(404).json({ error: "User not found." });

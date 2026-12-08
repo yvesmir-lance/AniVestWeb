@@ -57,6 +57,7 @@ export function AdminBuyers() {
     <div className="list-row">
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+          {u.avatar_url && <img src={u.avatar_url} alt="" className="mini-avatar" />}
           {u.role === "admin" ? <Shield size={16} color="var(--leaf-strong)" /> : u.role === "seller" ? <Store size={16} color="var(--leaf-strong)" /> : <Building2 size={16} color="var(--leaf-strong)" />}
           <span className="row-title">{u.org_name}</span>
           <span className={`badge ${u.status === "Verified" ? "badge-green" : u.status === "Suspended" ? "badge-red" : "badge-amber"}`}>{u.status}</span>

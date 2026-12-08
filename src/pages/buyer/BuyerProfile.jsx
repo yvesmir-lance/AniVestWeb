@@ -1,12 +1,45 @@
-import { useState } from "react";
-import { Save, UserCircle2 } from "lucide-react";
+import { useRef, useState } from "react";
+import { Camera, Save, Trash2, UserCircle2 } from "lucide-react";
 import { useAniVest } from "../../context/AniVestContext";
+
+async function fileToAvatar(file) {
+  if (!file || !file.type.startsWith("image/")) {
+    throw new Error("Please choose a PNG, JPG, or WebP image.");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Image must be 5 MB or smaller.");
+  }
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(new Error("Could not read that image."));
+    reader.readAsDataURL(file);
+  });
+  const image = await new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("That image could not be processed."));
+    img.src = dataUrl;
+  });
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const scale = Math.max(size / image.width, size / image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  ctx.drawImage(image, (size - width) / 2, (size - height) / 2, width, height);
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
 
 export function BuyerProfile() {
   const { user, updateProfile } = useAniVest();
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+  const [avatar, setAvatar] = useState(user.avatar_url || "");
+  const fileRef = useRef(null);
   const [form, setForm] = useState({
     orgName: user.org_name || "",
     orgType: user.org_type || "Public Institution",
@@ -17,7 +50,29 @@ export function BuyerProfile() {
     newPassword: "",
   });
 
+  const initials = (user.org_name || user.email || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+
   const onChange = (k) => (e) => setForm((p) => ({ ...p, [k]: e.target.value }));
+
+  const pickAvatar = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setErr("");
+    setMsg("");
+    try {
+      setAvatar(await fileToAvatar(file));
+    } catch (error) {
+      setErr(error.message || "Could not use that image.");
+    } finally {
+      event.target.value = "";
+    }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,6 +87,7 @@ export function BuyerProfile() {
         contactPerson: form.contactPerson,
         phone: form.phone,
       };
+      if (avatar !== (user.avatar_url || "")) payload.avatarUrl = avatar;
       if (form.newPassword) {
         payload.currentPassword = form.currentPassword;
         payload.newPassword = form.newPassword;
@@ -52,7 +108,7 @@ export function BuyerProfile() {
         <div>
           <p className="page-eyebrow">Account</p>
           <h1>My Profile</h1>
-          <p className="page-subtitle">Update your organization details and password.</p>
+          <p className="page-subtitle">Update your profile photo, organization details, and password.</p>
         </div>
       </div>
 
@@ -66,6 +122,33 @@ export function BuyerProfile() {
         {err && <div className="alert-error" role="alert" style={{ marginBottom: "0.9rem" }}>{err}</div>}
 
         <form className="form-grid" onSubmit={submit}>
+          <div className="avatar-editor">
+            <div className="avatar-preview">
+              {avatar ? <img src={avatar} alt="Profile preview" /> : <span>{initials}</span>}
+            </div>
+            <div className="avatar-editor-copy">
+              <strong>Profile photo</strong>
+              <p className="row-meta">PNG, JPG, or WebP up to 5 MB. Cropped to a square automatically.</p>
+              <div className="avatar-editor-actions">
+                <button type="button" className="btn-secondary" onClick={() => fileRef.current?.click()}>
+                  <Camera size={15} /> Upload photo
+                </button>
+                {avatar && (
+                  <button type="button" className="btn-danger-outline" onClick={() => setAvatar("")}>
+                    <Trash2 size={14} /> Remove
+                  </button>
+                )}
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="avatar-file-input"
+                onChange={pickAvatar}
+              />
+            </div>
+          </div>
+
           <div>
             <label className="field-label" htmlFor="p-org">Organization name</label>
             <input id="p-org" className="input" style={{ width: "100%" }} value={form.orgName} onChange={onChange("orgName")} required />

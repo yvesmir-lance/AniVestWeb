@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Building2,
   ClipboardList,
+  Flag,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -29,6 +30,7 @@ import { AdminCooperatives } from "./pages/admin/AdminCooperatives";
 import { AdminOrders } from "./pages/admin/AdminOrders";
 import { AdminBuyers } from "./pages/admin/AdminBuyers";
 import { AdminRequests } from "./pages/admin/AdminRequests";
+import { AdminReports } from "./pages/admin/AdminReports";
 import { BuyerProfile } from "./pages/buyer/BuyerProfile";
 import { SellerOverview } from "./pages/seller/SellerOverview";
 import { SellerCatalog } from "./pages/seller/SellerCatalog";
@@ -55,7 +57,7 @@ function LoadingScreen() {
 }
 
 function AniVestWorkspace() {
-  const { user, booting, logout, refreshAll, loadingData, error, clearError, requests, orders, cooperatives, adminUsers } = useAniVest();
+  const { user, booting, logout, refreshAll, loadingData, error, clearError, requests, orders, cooperatives, adminUsers, reports } = useAniVest();
   const [buyerTab, setBuyerTab] = useState("overview");
   const [adminTab, setAdminTab] = useState("overview");
   const [sellerTab, setSellerTab] = useState("overview");
@@ -156,12 +158,15 @@ function AniVestWorkspace() {
     cooperatives.filter((c) => c.status === "Pending Review").length +
     adminUsers.filter((u) => u.status === "Pending Verification").length;
 
+  const openReports = reports.filter((r) => r.status === "Open").length;
+
   const adminNav = [
     { id: "overview", label: "Command Overview", icon: LayoutDashboard, count: adminPendingQueue || null },
     { id: "coops", label: "Cooperatives", icon: ShieldCheck, count: cooperatives.length },
     { id: "requests", label: "Requests & Quotes", icon: ClipboardList, count: requests.length },
     { id: "orders", label: "Orders & Delivery", icon: Truck, count: orders.length },
     { id: "buyers", label: "Accounts & Audit", icon: Building2, count: adminUsers.length },
+    { id: "reports", label: "Reports & Flags", icon: Flag, count: openReports || null },
   ];
 
   const sellerNav = [
@@ -210,13 +215,17 @@ function AniVestWorkspace() {
           <div className="profile-wrap" ref={profileRef}>
             <button
               type="button"
-              className="avatar-button"
+              className={`avatar-button ${user.avatar_url ? "has-img" : ""}`}
               onClick={() => setProfileMenuOpen((open) => !open)}
               aria-haspopup="menu"
               aria-expanded={profileMenuOpen}
               title={`${user.org_name} (${user.email})`}
             >
-              {initials}
+              {user.avatar_url ? (
+                <img src={user.avatar_url} alt="" />
+              ) : (
+                initials
+              )}
             </button>
             {profileMenuOpen && (
               <div className="profile-menu" role="menu">
@@ -361,6 +370,7 @@ function AniVestWorkspace() {
           {isAdmin && adminTab === "requests" && <AdminRequests />}
           {isAdmin && adminTab === "orders" && <AdminOrders />}
           {isAdmin && adminTab === "buyers" && <AdminBuyers />}
+          {isAdmin && adminTab === "reports" && <AdminReports />}
           {isAdmin && adminTab === "profile" && <BuyerProfile />}
           </div>
         </main>

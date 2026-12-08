@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
-import { ArrowRight, MapPin, Plus, Search, ShieldCheck, Truck } from "lucide-react";
+import { ArrowRight, Flag, MapPin, Plus, Search, ShieldCheck, Truck } from "lucide-react";
 import { PRODUCE_CATALOG } from "../../data/seedData";
 import { produceVisual } from "../../data/produceVisuals";
+import { ReportModal } from "../../components/ReportModal";
 import { useAniVest } from "../../context/AniVestContext";
 
 export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
   const { cooperatives } = useAniVest();
   const [query, setQuery] = useState("");
   const [produceFilter, setProduceFilter] = useState("all");
+  const [reportTarget, setReportTarget] = useState(null);
 
   const filteredCoops = useMemo(() => {
     return cooperatives.filter((coop) => {
@@ -126,18 +128,29 @@ export function BuyerDirectory({ onOpenNewRequestWithProduce }) {
 
               <div className="store-foot">
                 <span className="row-meta">Delivery window: {coop.deliveryWindow}</span>
-                <button
-                  type="button"
-                  className="store-link"
-                  onClick={() => onOpenNewRequestWithProduce((coop.catalog || [])[0]?.produceId || null)}
-                >
-                  Start order <ArrowRight size={14} />
-                </button>
+                <div className="store-foot-actions">
+                  <button
+                    type="button"
+                    className="store-flag"
+                    onClick={() => setReportTarget({ type: "cooperative", id: coop.id, name: coop.name })}
+                  >
+                    <Flag size={13} /> Report
+                  </button>
+                  <button
+                    type="button"
+                    className="store-link"
+                    onClick={() => onOpenNewRequestWithProduce((coop.catalog || [])[0]?.produceId || null)}
+                  >
+                    Start order <ArrowRight size={14} />
+                  </button>
+                </div>
               </div>
             </section>
           ))}
         </div>
       )}
+
+      <ReportModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </div>
   );
 }

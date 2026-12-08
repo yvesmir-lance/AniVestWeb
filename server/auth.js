@@ -95,7 +95,7 @@ export async function getSessionUser(req) {
   if (!decoded.userId) return null;
 
   const rows = await query(
-    `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id
+    `SELECT id, email, role, org_name, org_type, district, contact_person, phone, status, created_at, coop_id, avatar_url
      FROM users WHERE id = $1 LIMIT 1`,
     [decoded.userId]
   );

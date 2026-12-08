@@ -11,6 +11,7 @@ export function AniVestProvider({ children }) {
   const [requests, setRequests] = useState([]);
   const [orders, setOrders] = useState([]);
   const [adminUsers, setAdminUsers] = useState([]);
+  const [reports, setReports] = useState([]);
   const [activities, setActivities] = useState([]);
   const [loadingData, setLoadingData] = useState(false);
   const [error, setError] = useState("");
@@ -22,6 +23,7 @@ export function AniVestProvider({ children }) {
       setRequests([]);
       setOrders([]);
       setAdminUsers([]);
+      setReports([]);
       setActivities([]);
       return;
     }
@@ -37,11 +39,13 @@ export function AniVestProvider({ children }) {
       setOrders(ordRes.orders || []);
 
       if (u.role === "admin") {
-        const [usersRes, overviewRes] = await Promise.all([
+        const [usersRes, overviewRes, reportsRes] = await Promise.all([
           api.getAdminUsers(),
           api.getAdminOverview(),
+          api.getReports(),
         ]);
         setAdminUsers(usersRes.users || []);
+        setReports(reportsRes.reports || []);
         setActivities((overviewRes.activities || []).map((a) => ({
           id: a.id,
           actor: a.actor,
@@ -51,6 +55,7 @@ export function AniVestProvider({ children }) {
         })));
       } else {
         setAdminUsers([]);
+        setReports([]);
         setActivities([]);
       }
       setError("");
@@ -107,6 +112,7 @@ export function AniVestProvider({ children }) {
       setRequests([]);
       setOrders([]);
       setAdminUsers([]);
+      setReports([]);
       setActivities([]);
     }
   };
@@ -175,6 +181,18 @@ export function AniVestProvider({ children }) {
     return res.cooperative;
   };
 
+  const submitReport = async (payload) => {
+    const res = await api.createReport(payload);
+    if (user?.role === "admin") await refreshAll(user);
+    return res.report;
+  };
+
+  const updateReportStatus = async (reportId, payload) => {
+    const res = await api.updateReport(reportId, payload);
+    await refreshAll(user);
+    return res.report;
+  };
+
   const value = useMemo(
     () => ({
       user,
@@ -185,6 +203,7 @@ export function AniVestProvider({ children }) {
       requests,
       orders,
       adminUsers,
+      reports,
       activities,
       produceCatalog: PRODUCE_CATALOG,
       login,
@@ -202,9 +221,11 @@ export function AniVestProvider({ children }) {
       createManagedUser,
       deleteManagedUser,
       updateSellerCatalog,
+      submitReport,
+      updateReportStatus,
       clearError: () => setError(""),
     }),
-    [user, booting, loadingData, error, cooperatives, requests, orders, adminUsers, activities, refreshAll]
+    [user, booting, loadingData, error, cooperatives, requests, orders, adminUsers, reports, activities, refreshAll]
   );
 
   return <AniVestContext.Provider value={value}>{children}</AniVestContext.Provider>;

@@ -185,11 +185,29 @@ export async function ensureDbInitialized() {
           role TEXT NOT NULL DEFAULT 'system',
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        CREATE TABLE IF NOT EXISTS reports (
+          id SERIAL PRIMARY KEY,
+          reporter_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+          reporter_name TEXT NOT NULL,
+          reporter_role TEXT NOT NULL DEFAULT 'user',
+          target_type TEXT NOT NULL,
+          target_id TEXT NOT NULL,
+          target_name TEXT NOT NULL,
+          reason TEXT NOT NULL,
+          details TEXT NOT NULL DEFAULT '',
+          status TEXT NOT NULL DEFAULT 'Open',
+          admin_note TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
       `);
 
       await rawExec(
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS coop_id INTEGER REFERENCES cooperatives(id) ON DELETE SET NULL"
       );
+
+      await rawExec("ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url TEXT NOT NULL DEFAULT ''");
 
       const existingUsers = await rawQuery("SELECT COUNT(*)::int AS cnt FROM users");
       if ((existingUsers[0].cnt || 0) === 0) {
@@ -334,6 +352,29 @@ export async function ensureDbInitialized() {
             coopRows[0].id,
           ]
         );
+      }
+
+      const reportCount = await rawQuery("SELECT COUNT(*)::int AS cnt FROM reports");
+      if ((reportCount[0]?.cnt || 0) === 0) {
+        const demoBuyer = await rawQuery(
+          "SELECT id, org_name FROM users WHERE email = 'buyer@zcmc.gov.ph' LIMIT 1"
+        );
+        const demoCoop = await rawQuery(
+          "SELECT id, name, accreditation_no FROM cooperatives WHERE status = 'Pending Review' ORDER BY id ASC LIMIT 1"
+        );
+        if (demoBuyer[0] && demoCoop[0]) {
+          await rawQuery(
+            `INSERT INTO reports (reporter_id, reporter_name, reporter_role, target_type, target_id, target_name, reason, details, status)
+             VALUES ($1, $2, 'user', 'cooperative', $3, $4, 'Unverified accreditation', $5, 'Open')`,
+            [
+              demoBuyer[0].id,
+              demoBuyer[0].org_name,
+              String(demoCoop[0].id),
+              demoCoop[0].name,
+              `Storefront lists ${demoCoop[0].accreditation_no} but accepts orders before AniVest verification is complete.`,
+            ]
+          );
+        }
       }
     })().catch((err) => {
       initPromise = null;
